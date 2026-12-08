@@ -1,10 +1,10 @@
 # Backend — configuración, base de datos, seguridad y pruebas
 
-[Volver al README](../README.md) · Documento principal del backend. Estado revisado el **22/11/2026**.
+[Volver al README](../README.md) · Documento principal del backend. Estado revisado el **08/12/2026**.
 
 ## Estado actual
 
-Foto al **22/11/2026**. Se reescribe entera cuando algo cambia; lo viejo pasa al historial de abajo.
+Foto al **08/12/2026**. Se reescribe entera cuando algo cambia; lo viejo pasa al historial de abajo.
 
 - **Stack:** Next.js 15.5.29, React, TypeScript y Tailwind; Node 24.22.1 o posterior de la rama 24. Supabase aporta cuentas, Postgres y Realtime. La lógica online y las monedas oficiales viven en funciones SQL del servidor; las cartas de cada jugador, en tablas privadas fuera de Realtime.
 - **El backend no se despliega solo.** Para corregir una función se crea una migración nueva y el dueño la ejecuta en el SQL Editor con instrucciones concretas. La reconstrucción y las pruebas SQL usan una base aislada ([receta](#reconstruir-base)).
@@ -13,7 +13,7 @@ Foto al **22/11/2026**. Se reescribe entera cuando algo cambia; lo viejo pasa al
 - **Tareas programadas (leídas en producción el 22/11: 17 tareas, coinciden con las migraciones):** limpieza de partidas 1v1 cada 5 min (`sweep_stale_games(10)`), mesas y parejas cada 5 min; torneos, reintentos de correos y bots de torneo cada minuto; reintentos de borrado de cuenta cada 10 min; limpieza del chat de mesa y de los avisos de partida cada hora; limpiezas diarias (analítica, decisiones de bots, historial de cron, convivencia y chat global). El despachador de push (`trucazo-native-push`, cada 15 segundos) está desactivado mientras Android está en pausa: [migración del 07/11](../supabase/migrations/20261107220000_pausar_push_android.sql).
 - **Aviso de partida reducido (11/11):** cada cambio de partida viaja por un canal privado con sólo los campos que cambiaron; `games` sigue en Realtime para las apps instaladas. Aplicado y publicado el 11/11 ([Operación](operacion.md#aviso-partida-reducido)).
 - **Simulación contra Irene aparte (17/11):** las dos tandas de 400 partidas corren en su propia revisión de GitHub, en paralelo y sólo si el cambio toca la base ([PR #193](https://github.com/santibpapa/trucazo/pull/193) y [#194](https://github.com/santibpapa/trucazo/pull/194), [detalle](#configuracion-base-scripts)).
-- **Middleware angostado el 06/11** para no agotar el cupo gratis de CPU de Vercel ([detalle](#cpu-vercel)).
+- **CPU de Vercel agotada el 08/12:** Vercel avisó que se usó el 100 % del cupo gratis y que pausa la cuenta el 09/12. El middleware se angostó el 06/11 y otra vez el 08/12 (ya no corre en `/api/analytics` ni revisa la sesión en `/api`); la decisión de pasar a Pro es del dueño ([detalle](#cpu-vercel)).
 - **Chat global (07/11):** quedan los últimos 500 (tarea diaria `trucazo-chat-keep-500`) y se tapan las groserías fuertes de `chat_banned_words` ([detalle](#chat-global-2026-11-07)).
 - **Cuotas de Supabase:** limpieza de Realtime e historial aplicada por el dueño el 04/11 ([detalle en Operación](operacion.md#cuotas-2026-11-04)).
 - **Invitado que se registra conserva lo jugado (11/11):** migración aplicada y *Manual linking* activado; publicado con el [PR #183](https://github.com/santibpapa/trucazo/pull/183). Google dado por cerrado por el dueño ([detalle](#convertir-invitado)).
@@ -258,9 +258,35 @@ llamada a `rpc/app_compatibility` hecha por "Next.js Middleware" en ese mismo
 segundo. Además se comprobó la lista compilada de `.next/server/middleware-manifest.json`
 contra 30 direcciones, con y sin prefetch.
 
-**Pendiente de medir:** después del merge, revisar en Vercel (Usage → Fluid Active
-CPU) que el gasto diario baje. Si no alcanza, quedan dos opciones a decidir por el
-dueño: pasar el middleware a `runtime: 'nodejs'` o el plan Pro (US$20 por mes).
+**Medido después (08/12/2026):** no alcanzó. Con más jugadores, el gasto subió de
+~6 min por día a mediados de noviembre a ~9 a 10 min desde el 22/11 (el tope gratis da
+~8 por día). El 08/12 Vercel avisó que se usó el 100 % de las 4 h y que pausa la cuenta
+el 09/12. Captura del dueño de Usage → Fluid Active CPU → Type, 30 días: **function
+2 h 25 min, middleware 1 h 36 min**. Lo ya gastado cuenta igual durante 30 días: ningún
+cambio de código evita la pausa del 09/12; sólo el plan Pro (US$20 por mes).
+
+**Segundo ajuste (08/12/2026), para bajar el gasto de ahí en adelante:**
+
+- `/api/analytics` queda fuera del `matcher`. Cada pantalla abierta manda un
+  `page_view`, así que el middleware corría dos veces por pantalla: una para la página
+  y otra para la estadística. Ese servicio no tiene control de versión
+  (`checkApiCompatibility` ya lo exceptuaba) y su sesión la lee él mismo.
+- En el resto de `/api`, el middleware hace sólo el control de versión y no llama a
+  `updateSession`. Para `/api` esa función no redirigía nada: sólo renovaba la sesión,
+  y cada servicio ya la comprueba con `createClient()` de `server.ts`, que en un route
+  handler sí puede renovar la sesión vencida y guardar las cookies nuevas.
+
+Pruebas (build local con `next start`, 08/12): `/lobby` y `/game/x` sin sesión → 307 a
+`/login`; `/?code=…` → `/auth/callback`; markdown con `Accept: text/markdown` → 200;
+POST a `/api/analytics` → 204; POST con Bearer a `/api/android/preferences` → el
+middleware sigue haciendo el control de versión (503 contra un Supabase falso, como
+corresponde). La lista compilada de `middleware-manifest.json` se comprobó contra 13
+direcciones: no corre en `/api/analytics`, sí en `/api/analyticsx`, el resto de `/api`,
+`/`, `/login`, `/lobby` y `/game/…`.
+
+**Pendiente de medir:** después del merge, mirar en Usage → Fluid Active CPU → Type que
+la barra amarilla (middleware) baje. Lo más grande es ahora `function` (las páginas
+privadas y los servicios); para recortarlo hace falta ver qué ruta gasta más.
 
 <a id="convertir-invitado"></a>
 

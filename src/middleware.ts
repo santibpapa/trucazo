@@ -26,6 +26,9 @@ export async function middleware(request: NextRequest) {
       incompatible.headers.set('Cache-Control', 'no-store')
       return incompatible
     }
+    // Cada servicio comprueba la sesión por su cuenta (y la renueva si venció),
+    // así que acá no se repite: ahorra CPU de Vercel en cada llamada.
+    return NextResponse.next()
   }
   const camino = normalizarCamino(request.nextUrl.pathname)
   const esContenidoPublico = PUBLIC_PATHS.includes(camino)
@@ -89,19 +92,21 @@ export async function middleware(request: NextRequest) {
 // - lo interno de Next y Vercel, las imágenes para compartir, robots y sitemap;
 // - los prefetch del navegador: Next pide por adelantado las páginas de los links.
 //   Las privadas igual revisan la sesión por su cuenta y redirigen al login.
-// Siempre corre en /api (control de versión de la app Android) y en /, /login y
-// /register, que mandan al lobby a quien ya entró aunque la página venga de un
-// prefetch.
+// - /api/analytics: llega una vez por cada pantalla abierta y no necesita nada
+//   del middleware (no lleva control de versión ni sesión renovada acá).
+// Siempre corre en el resto de /api (control de versión de la app Android) y en
+// /, /login y /register, que mandan al lobby a quien ya entró aunque la página
+// venga de un prefetch.
 export const config = {
   matcher: [
     {
-      source: '/((?!_next/|_vercel/|_md/|og(?:/|$)|opengraph-image|robots\\.txt|sitemap\\.xml|\\.well-known/|.*\\.\\w+$).*)',
+      source: '/((?!_next/|api/analytics(?:/|$)|_vercel/|_md/|og(?:/|$)|opengraph-image|robots\\.txt|sitemap\\.xml|\\.well-known/|.*\\.\\w+$).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },
       ],
     },
-    '/api/:path*',
+    '/api/((?!analytics(?:/|$)).*)',
     '/',
     '/login',
     '/register',
