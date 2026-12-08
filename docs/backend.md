@@ -13,7 +13,7 @@ Foto al **08/12/2026**. Se reescribe entera cuando algo cambia; lo viejo pasa al
 - **Tareas programadas (leídas en producción el 22/11: 17 tareas, coinciden con las migraciones):** limpieza de partidas 1v1 cada 5 min (`sweep_stale_games(10)`), mesas y parejas cada 5 min; torneos, reintentos de correos y bots de torneo cada minuto; reintentos de borrado de cuenta cada 10 min; limpieza del chat de mesa y de los avisos de partida cada hora; limpiezas diarias (analítica, decisiones de bots, historial de cron, convivencia y chat global). El despachador de push (`trucazo-native-push`, cada 15 segundos) está desactivado mientras Android está en pausa: [migración del 07/11](../supabase/migrations/20261107220000_pausar_push_android.sql).
 - **Aviso de partida reducido (11/11):** cada cambio de partida viaja por un canal privado con sólo los campos que cambiaron; `games` sigue en Realtime para las apps instaladas. Aplicado y publicado el 11/11 ([Operación](operacion.md#aviso-partida-reducido)).
 - **Simulación contra Irene aparte (17/11):** las dos tandas de 400 partidas corren en su propia revisión de GitHub, en paralelo y sólo si el cambio toca la base ([PR #193](https://github.com/santibpapa/trucazo/pull/193) y [#194](https://github.com/santibpapa/trucazo/pull/194), [detalle](#configuracion-base-scripts)).
-- **CPU de Vercel agotada el 08/12:** Vercel avisó que se usó el 100 % del cupo gratis y que pausa la cuenta el 09/12. El middleware se angostó el 06/11 y otra vez el 08/12 (ya no corre en `/api/analytics` ni revisa la sesión en `/api`); la decisión de pasar a Pro es del dueño ([detalle](#cpu-vercel)).
+- **CPU de Vercel agotada el 08/12:** Vercel avisó que se usó el 100 % del cupo gratis y que pausa la cuenta el 09/12. El middleware se angostó el 06/11 y otra vez el 08/12 (ya no corre en `/api/analytics` ni revisa la sesión en `/api`). También avisó el 90 % del millón de pedidos del CDN: sonidos e imágenes de cinco carpetas ahora se guardan un día en el navegador; la decisión de pasar a Pro es del dueño ([detalle](#cpu-vercel)).
 - **Chat global (07/11):** quedan los últimos 500 (tarea diaria `trucazo-chat-keep-500`) y se tapan las groserías fuertes de `chat_banned_words` ([detalle](#chat-global-2026-11-07)).
 - **Cuotas de Supabase:** limpieza de Realtime e historial aplicada por el dueño el 04/11 ([detalle en Operación](operacion.md#cuotas-2026-11-04)).
 - **Invitado que se registra conserva lo jugado (11/11):** migración aplicada y *Manual linking* activado; publicado con el [PR #183](https://github.com/santibpapa/trucazo/pull/183). Google dado por cerrado por el dueño ([detalle](#convertir-invitado)).
@@ -284,8 +284,19 @@ corresponde). La lista compilada de `middleware-manifest.json` se comprobó cont
 direcciones: no corre en `/api/analytics`, sí en `/api/analyticsx`, el resto de `/api`,
 `/`, `/login`, `/lobby` y `/game/…`.
 
+**Pedidos del CDN (08/12/2026).** El mismo día Vercel avisó el 90 % de 1.000.000 de
+pedidos del CDN (cada archivo o página que entrega cuenta uno, también las
+revalidaciones del navegador). `/sounds`, `/accesorios`, `/objetivos`, `/lobby/…` e
+`/historia/…` salían sin `Cache-Control` propio: el navegador volvía a preguntar por
+cada archivo en cada visita. Ahora llevan la misma cabecera que `/cartas` (un día, más
+una semana de `stale-while-revalidate`); ninguno de esos archivos se reemplazó nunca con
+el mismo nombre (`git log`). Para `/lobby` e `/historia` el patrón es `:path+`, porque
+también son pantallas privadas: comprobado con `next start` que `/lobby` e `/historia`
+no reciben la cabecera y los archivos de adentro sí. Un archivo nuevo de esas carpetas
+tiene que llevar nombre nuevo, o se verá el viejo hasta un día.
+
 **Pendiente de medir:** después del merge, mirar en Usage → Fluid Active CPU → Type que
-la barra amarilla (middleware) baje. Lo más grande es ahora `function` (las páginas
+la barra amarilla (middleware) baje, y en Usage → CDN Requests que bajen los pedidos. Lo más grande es ahora `function` (las páginas
 privadas y los servicios); para recortarlo hace falta ver qué ruta gasta más.
 
 <a id="convertir-invitado"></a>

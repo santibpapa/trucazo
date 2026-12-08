@@ -30,8 +30,13 @@ const nextConfig = {
       { source: '/:path*', headers: securityHeaders },
       { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
       { source: '/offline.html', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
-      // Arte público con nombres estables: reutilizarlo sin guardar datos del juego.
-      ...['/cartas/:path*', '/mesa/:path*', '/personajes/:path*'].map(source => ({
+      // Arte y sonidos públicos con nombres estables: reutilizarlos sin guardar
+      // datos del juego. Sin esta cabecera el navegador vuelve a preguntar por cada
+      // archivo en cada visita, y Vercel cuenta cada pregunta en su cupo de pedidos.
+      // /lobby y /historia también son pantallas privadas: `:path+` exige algo
+      // después de la barra, así la pantalla misma nunca se guarda.
+      ...['/cartas/:path*', '/mesa/:path*', '/personajes/:path*', '/sounds/:path*', '/accesorios/:path*',
+        '/objetivos/:path+', '/lobby/:path+', '/historia/:path+'].map(source => ({
         source,
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
       })),
