@@ -295,6 +295,11 @@ también son pantallas privadas: comprobado con `next start` que `/lobby` e `/hi
 no reciben la cabecera y los archivos de adentro sí. Un archivo nuevo de esas carpetas
 tiene que llevar nombre nuevo, o se verá el viejo hasta un día.
 
+**15/12/2026:** el dueño confirmó que Vercel pausó Trucazo y no pidió el PR. Los dos
+ajustes de arriba están en la rama `claude/admiring-brown-91q6xe`, sin publicar. Con la
+cuenta pausada Vercel no publica nada; si la reactivan sin estos ajustes, el gasto de
+~9 a 10 min por día vuelve a pasar el tope de ~8.
+
 **Pendiente de medir:** después del merge, mirar en Usage → Fluid Active CPU → Type que
 la barra amarilla (middleware) baje, y en Usage → CDN Requests que bajen los pedidos. Lo más grande es ahora `function` (las páginas
 privadas y los servicios); para recortarlo hace falta ver qué ruta gasta más.
