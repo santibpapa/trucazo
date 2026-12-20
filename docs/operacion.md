@@ -1,14 +1,14 @@
 # Operación — soporte, cuentas, correos, publicación e incidentes
 
-[Volver al README](../README.md) · Documento principal de operación. Estado revisado el **13/12/2026**.
+[Volver al README](../README.md) · Documento principal de operación. Estado revisado el **20/12/2026**.
 
 ## Estado actual
 
-Foto al **13/12/2026** (comprobado ese día con consultas de sólo lectura a la base y pidiendo las páginas de la web). Se reescribe entera cuando algo cambia; lo viejo pasa a su capítulo fechado.
+Foto al **20/12/2026** (comprobado ese día con consultas de sólo lectura a la base y pidiendo las páginas de la web). Se reescribe entera cuando algo cambia; lo viejo pasa a su capítulo fechado.
 
-- **⚠️ La web está caída desde el 09/12/2026.** `www.trucazo.com.ar` (y `trucazo.com.ar`) responden «Payment required» con el código de Vercel `DEPLOYMENT_DISABLED`: Vercel apagó la publicación, casi seguro por pasarse de un cupo del plan gratuito. La última partida guardada en la base es del 09/12 a las 19:44 UTC (16:44 de Argentina). Supabase está sano y sus tareas programadas corren. Falta que el dueño mire en Vercel qué límite se pasó ([incidente](#web-caida-2026-12-09)).
+- **⚠️ La web está caída desde el 09/12/2026, y sigue caída al 20/12 (11 días).** `www.trucazo.com.ar` (y `trucazo.com.ar`) responden «Payment required» con el código de Vercel `DEPLOYMENT_DISABLED`: Vercel apagó la publicación, casi seguro por pasarse de un cupo del plan gratuito. La última partida guardada en la base es del 09/12 a las 19:44 UTC (16:44 de Argentina). Supabase está sano y sus tareas programadas corren. Falta que el dueño mire en Vercel qué límite se pasó ([incidente](#web-caida-2026-12-09)).
 - **Producción web = `master`.** Del 27 al 30/10 Vercel publicó desde la rama Android; el [PR #147](https://github.com/santibpapa/trucazo/pull/147) lo corrigió. No repetirlo.
-- **Plan gratuito de Supabase y Vercel** (decisión del dueño). Supabase avisó el 11/11 que el ciclo anterior se pasó de la cuota de egress y su panel decía que restringía el proyecto desde el 10/12 si seguía pasado. **Al 13/12 el proyecto de Supabase figura sano (`ACTIVE_HEALTHY`) y responde**; el egress del ciclo 21/11 al 21/12 no se puede leer desde una sesión de Claude (la última medición, del 24/11, iba debajo del tope: [medición](#egress-2026-11-24)). Historia de cuotas y recortes en [cuotas](#cuotas-2026-11-04) y [aviso de partida reducido](#aviso-partida-reducido); middleware angostado el 06/11 por el cupo de CPU de Vercel ([Backend](backend.md#cpu-vercel)).
+- **Plan gratuito de Supabase y Vercel** (decisión del dueño). Supabase avisó el 11/11 que el ciclo anterior se pasó de la cuota de egress y su panel decía que restringía el proyecto desde el 10/12 si seguía pasado. **Al 20/12 el proyecto de Supabase figura sano (`ACTIVE_HEALTHY`) y responde**; el egress del ciclo 21/11 al 21/12 no se puede leer desde una sesión de Claude (la última medición, del 24/11, iba debajo del tope: [medición](#egress-2026-11-24)). Historia de cuotas y recortes en [cuotas](#cuotas-2026-11-04) y [aviso de partida reducido](#aviso-partida-reducido); middleware angostado el 06/11 por el cupo de CPU de Vercel ([Backend](backend.md#cpu-vercel)).
 - **AdSense rechazado** por «contenido de poco valor» (04/11). Guías nuevas publicadas para volver a pedir la revisión; detalle en [Juego](juego.md#adsense-rechazo-poco-valor).
 - **SEO:** auditoría del 11/11 ([auditoría](#seo-auditoria-2026-11-11)); portada nueva, páginas cortas ampliadas, títulos y firma publicados el 11/11 (PR #182, #183 y #185) e indexación pedida ese día. Primera pantalla de la portada más limpia el 16/11 ([detalle](#portada-limpia-2026-11-16), PR #191). El informe del 01/12 (si «Cómo se juega» consigue más clics) no está registrado.
 - **Reseñas:** un agente programado las revisa lunes, miércoles y viernes; el estado está en el [tablero #118](https://github.com/santibpapa/trucazo/issues/118) ([cómo funciona](#seguimiento-resenas)). El dueño las ve todas en **Admin → Reseñas** (`/admin/resenas`) desde el 12/11 ([detalle](#panel-resenas)).
@@ -19,7 +19,7 @@ Foto al **13/12/2026** (comprobado ese día con consultas de sólo lectura a la 
 
 ## Próximo paso y cómo retomar
 
-Al 13/12/2026, lo primero es **volver a poner la web en línea**: el dueño tiene que entrar a Vercel, ver qué límite del plan gratuito se pasó y decidir (esperar a que se renueve el cupo o pasar a un plan pago). Después, anotar la causa en el [capítulo del incidente](#web-caida-2026-12-09). Ante un incidente nuevo, empezar con consultas de sólo lectura a producción y registrar lo encontrado en un capítulo fechado.
+Al 20/12/2026, lo primero sigue siendo **volver a poner la web en línea**: el dueño tiene que entrar a Vercel, ver qué límite del plan gratuito se pasó y decidir (esperar a que se renueve el cupo o pasar a un plan pago). Después, anotar la causa en el [capítulo del incidente](#web-caida-2026-12-09). Ante un incidente nuevo, empezar con consultas de sólo lectura a producción y registrar lo encontrado en un capítulo fechado.
 
 ## Guía de lectura
 
@@ -47,6 +47,8 @@ Actualizar aquí incidentes, soporte, pasos de panel, publicación y evidencia o
 **Desde cuándo (consulta de sólo lectura a `games`, 13/12):** partidas creadas por día entre 160 y 310 del 28/11 al 08/12; el 09/12, 95, y la última a las 19:44 UTC. Desde ahí, ninguna. La web cayó el 09/12 por la tarde de Argentina.
 
 **Supabase, en cambio, está bien (13/12):** el proyecto figura `ACTIVE_HEALTHY`, las 17 tareas programadas corren (última corrida a las 23:44 UTC) y ninguna falló en los últimos dos días.
+
+**Sigue igual al 20/12/2026 (23:45 UTC, repaso semanal):** `www.trucazo.com.ar` y `trucazo.com.ar` siguen respondiendo 402 `DEPLOYMENT_DISABLED`. En `games` la última partida sigue siendo la del 09/12 a las 19:44 UTC. Supabase `ACTIVE_HEALTHY`, 17 tareas programadas y ninguna corrida con error en los últimos siete días.
 
 **Causa probable (sin confirmar):** `DEPLOYMENT_DISABLED` con «Payment required» es lo que muestra Vercel cuando una cuenta del plan gratuito (Hobby) se pasa de algún cupo del mes (CPU de funciones, pedidos o transferencia). Ya hubo riesgo con el cupo de CPU ([Backend](backend.md#cpu-vercel)). **Pendiente del dueño:** mirar en Vercel el aviso y Usage, y anotar acá qué límite fue y cómo se resolvió.
 
