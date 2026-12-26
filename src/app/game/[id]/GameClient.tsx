@@ -603,7 +603,6 @@ export default function GameClient({ game: initialGame, serverNow, currentUserId
   useEffect(() => {
     if (game.rematch_game_id) {
       router.push(`/game/${game.rematch_game_id}`)
-      router.refresh()
     }
   }, [game.rematch_game_id])
 
@@ -890,7 +889,6 @@ export default function GameClient({ game: initialGame, serverNow, currentUserId
 
   function goToLobby() {
     router.push('/lobby')
-    router.refresh()
   }
 
   async function playAgainCampaign() {
@@ -904,7 +902,6 @@ export default function GameClient({ game: initialGame, serverNow, currentUserId
       }
       if (!rpcFailed('start_campaign_duel RPC:', error) && data) {
         router.push(`/game/${(data as Game).id}`)
-        router.refresh()
       } else {
         setActionError('No se pudo empezar el duelo de nuevo.')
       }

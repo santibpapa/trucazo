@@ -427,6 +427,7 @@ export default function LobbyClient({
           </div>
           <Link
             href="/profile"
+            prefetch={false}
             className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 hover:bg-surface2 transition-colors group"
           >
             <Avatar url={profile.avatar_url} name={profile.username} size={36} frame={profile.active_frame} medal={myMedal} className="border-gold/40" />
@@ -933,10 +934,14 @@ function RankIcon({ size = 18 }: { size?: number }) {
   )
 }
 
+// Los accesos del lobby van con prefetch={false}: precargar cada uno hacía
+// correr una función del servidor por acceso cada vez que alguien abría el
+// lobby, aunque no lo tocara (docs/backend.md, «Consumo de CPU de Vercel»).
 function CampaignBottomTab({ href }: { href: string }) {
   return (
     <Link
       href={href}
+      prefetch={false}
       aria-label="Abrir Modo Campaña"
       className="group relative min-w-0 flex-1 focus-visible:outline-none"
     >
@@ -981,7 +986,7 @@ function BottomTab({
     </span>
   )
   return href ? (
-    <Link href={href} className="min-w-0 flex-1" aria-label={badge > 0 ? `${label}, ${badge} ${badge === 1 ? 'pendiente' : 'pendientes'}` : undefined}>{inner}</Link>
+    <Link href={href} prefetch={false} className="min-w-0 flex-1" aria-label={badge > 0 ? `${label}, ${badge} ${badge === 1 ? 'pendiente' : 'pendientes'}` : undefined}>{inner}</Link>
   ) : (
     <button onClick={onClick} className="min-w-0 flex-1" aria-label={label}>{inner}</button>
   )
@@ -995,6 +1000,7 @@ function NavItem({
   return (
     <Link
       href={href}
+      prefetch={false}
       aria-label={badge > 0 ? `${label}, ${badge} ${badge === 1 ? 'pendiente' : 'pendientes'}` : undefined}
       className={cn(
         'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors',

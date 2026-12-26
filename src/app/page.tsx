@@ -91,7 +91,7 @@ const faqs: { q: string; a: ReactNode }[] = [
       <>
         No. Trucazo usa la variante sin flor, a 15 o 30 puntos, con envido, real envido,
         falta envido, truco, retruco y vale cuatro. Las{' '}
-        <Link href="/como-se-juega-al-truco" className="text-gold underline underline-offset-2">reglas completas</Link>{' '}
+        <Link href="/como-se-juega-al-truco" prefetch={false} className="text-gold underline underline-offset-2">reglas completas</Link>{' '}
         explican cada canto.
       </>
     ),
@@ -103,7 +103,7 @@ const faqs: { q: string; a: ReactNode }[] = [
         En el lobby creás una mesa privada, elegís mano a mano o en parejas, el puntaje y
         el tiempo por jugada, y compartís el código. En parejas, los lugares que falten se
         pueden completar con bots.{' '}
-        <Link href="/jugar-truco-con-amigos" className="text-gold underline underline-offset-2">Paso a paso</Link>.
+        <Link href="/jugar-truco-con-amigos" prefetch={false} className="text-gold underline underline-offset-2">Paso a paso</Link>.
       </>
     ),
   },
@@ -122,7 +122,7 @@ const faqs: { q: string; a: ReactNode }[] = [
         Una campaña mano a mano por 15 provincias, de Buenos Aires a Jujuy, contra 66
         rivales con nombre, cara y forma de jugar propias. Al ganar sumás monedas y puntos
         que abren provincias nuevas.{' '}
-        <Link href="/modo-historia-truco" className="text-gold underline underline-offset-2">Ver el recorrido</Link>.
+        <Link href="/modo-historia-truco" prefetch={false} className="text-gold underline underline-offset-2">Ver el recorrido</Link>.
       </>
     ),
   },
@@ -198,6 +198,7 @@ export default function Home() {
 
           <Link
             href="/modo-historia-truco"
+            prefetch={false}
             className="group relative mt-7 block overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:border-gold/50"
           >
             <Image
@@ -231,6 +232,7 @@ export default function Home() {
                 <Link
                   key={item.title}
                   href={item.href}
+                  prefetch={false}
                   className="rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-gold/50"
                 >
                   {body}
@@ -252,7 +254,7 @@ export default function Home() {
                 Guías claras para sentarte a jugar
               </h2>
             </div>
-            <Link href="/como-se-juega-al-truco" className="font-semibold text-gold hover:underline">
+            <Link href="/como-se-juega-al-truco" prefetch={false} className="font-semibold text-gold hover:underline">
               Ver la guía completa →
             </Link>
           </div>
@@ -261,6 +263,7 @@ export default function Home() {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 className="flex min-h-16 items-center rounded-2xl border border-line bg-surface px-4 py-3 transition-colors hover:border-gold/50"
               >
                 <h3 className="font-display text-base font-bold leading-snug text-cream">{item.label}</h3>
@@ -292,11 +295,11 @@ export default function Home() {
             perfil, monedas, historial, amistades y progreso del Modo Historia.
           </p>
           <nav className="mt-7 flex flex-wrap justify-center gap-4 text-sm font-semibold">
-            <Link href="/jugar-truco-sin-registrarse" className="text-gold hover:underline">Sin registrarme</Link>
-            <Link href="/jugar-truco-con-amigos" className="text-gold hover:underline">Con amigos</Link>
-            <Link href="/truco-en-parejas" className="text-gold hover:underline">En parejas (2 vs 2)</Link>
-            <Link href="/truco-contra-computadora" className="text-gold hover:underline">Contra la computadora</Link>
-            <Link href="/modo-historia-truco" className="text-gold hover:underline">Modo Historia</Link>
+            <Link href="/jugar-truco-sin-registrarse" prefetch={false} className="text-gold hover:underline">Sin registrarme</Link>
+            <Link href="/jugar-truco-con-amigos" prefetch={false} className="text-gold hover:underline">Con amigos</Link>
+            <Link href="/truco-en-parejas" prefetch={false} className="text-gold hover:underline">En parejas (2 vs 2)</Link>
+            <Link href="/truco-contra-computadora" prefetch={false} className="text-gold hover:underline">Contra la computadora</Link>
+            <Link href="/modo-historia-truco" prefetch={false} className="text-gold hover:underline">Modo Historia</Link>
           </nav>
           {/* Sólo aparece en navegadores que permiten instalar; salió de la
               primera pantalla para dejarla con un solo grupo de accesos. */}
@@ -308,10 +311,10 @@ export default function Home() {
 
       <footer data-md="skip" className="border-t border-line px-5 py-7 text-sm text-subtle sm:px-8">
         <nav className="mx-auto flex max-w-5xl flex-wrap gap-x-5 gap-y-2">
-          <Link href="/acerca-de-trucazo" className="hover:text-gold">Acerca de</Link>
-          <Link href="/contacto" className="hover:text-gold">Contacto</Link>
-          <Link href="/privacidad" className="hover:text-gold">Privacidad</Link>
-          <Link href="/terminos" className="hover:text-gold">Términos</Link>
+          <Link href="/acerca-de-trucazo" prefetch={false} className="hover:text-gold">Acerca de</Link>
+          <Link href="/contacto" prefetch={false} className="hover:text-gold">Contacto</Link>
+          <Link href="/privacidad" prefetch={false} className="hover:text-gold">Privacidad</Link>
+          <Link href="/terminos" prefetch={false} className="hover:text-gold">Términos</Link>
         </nav>
       </footer>
     </main>

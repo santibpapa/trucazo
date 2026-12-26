@@ -62,7 +62,7 @@ export default function TeamGameClient({ initial, userId, isGuest, salonSlug }: 
 
   const apply = useCallback((next: TeamSnapshot) => {
     if (disposed.current) return
-    if (next.left) { router.push('/lobby'); router.refresh(); return }
+    if (next.left) { router.push('/lobby'); return }
     if (!next.table || next.table.version < current.current.table.version) return
     offset.current = Date.parse(next.server_now) - Date.now()
     current.current = next
@@ -174,7 +174,7 @@ export default function TeamGameClient({ initial, userId, isGuest, salonSlug }: 
   const { table, members, game: g, my_seat: mySeat } = state
   const tournament = !!table.tournament_id
   const member = (seat: number) => members.find(m => m.seat === seat)
-  const lobby = () => { router.push('/lobby'); router.refresh() }
+  const lobby = () => { router.push('/lobby') }
 
   if (table.status === 'waiting') return <TeamWaitingRoom state={state} userId={userId} salonSlug={salonSlug} busy={busy} error={error} connected={connected}
     act={(action, seat) => { void act(action, seat) }}

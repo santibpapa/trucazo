@@ -85,7 +85,7 @@ export function useCommunity(myId: string, initial: CommunityData | null = null)
       waitingRef.current = null
       ;(async () => {
         const { data: t } = await supabase.from('tables').select('id,status').eq('id', tid).maybeSingle()
-        if (t?.status === 'playing') { router.push(`/game/${tid}`); router.refresh() }
+        if (t?.status === 'playing') router.push(`/game/${tid}`)
         else setNotice('No aceptaron tu invitación.')
       })()
       return
@@ -97,7 +97,6 @@ export function useCommunity(myId: string, initial: CommunityData | null = null)
       if (t?.status === 'playing') {
         waitingRef.current = null
         router.push(`/game/${out.table_id}`)
-        router.refresh()
       } else if (!t && waitingRef.current === out.table_id) {
         waitingRef.current = null
         setNotice(`${out.to_username} no aceptó la invitación.`)
@@ -170,7 +169,6 @@ export function useCommunity(myId: string, initial: CommunityData | null = null)
     if (e) { setError(e.message); refresh(); return }
     if (accept && tableId) {
       router.push(`/game/${tableId}`)
-      router.refresh()
     } else {
       refresh()
     }
