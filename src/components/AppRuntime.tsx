@@ -20,6 +20,7 @@ const APP_PATHS = [
   '/lobby',
   '/profile',
   '/ranking',
+  '/pase',
   '/tienda',
   '/comunidad',
   '/historia',

@@ -7,19 +7,19 @@
 Foto al **27/12/2026**. Se reescribe entera cuando algo cambia.
 
 - **Ciclo de retorno (misiones y desafíos):** implementado; sus funciones SQL están en producción (comprobado el 07/11). Registro de publicación en [Operación](operacion.md#ciclo-despliegue).
-- **Temporadas:** ranking mensual con premios, construido el 27/12 y **sin publicar**: falta integrar el PR y que el dueño corra `20261227120000_temporadas.sql`. La Temporada 1 es enero de 2027. [Reglas y decisiones](#temporadas-entrega).
-- **Pase de batalla (gratis y premium):** idea del dueño del 27/12; en definición, sin construir.
+- **Temporadas, rangos, rachas y pase de batalla gratis:** construidos el 27/12 y **sin publicar**: falta integrar el PR y que el dueño corra `20261227120000_temporadas.sql` y `20261227130000_pase.sql`. La Temporada 1 es enero de 2027. [Reglas y decisiones](#temporadas-entrega).
+- **Pase premium:** se muestra como «Próximamente»; no hay cobro ni premios premium construidos.
 - **Cierre de partida, rivalidades/desafíos y grupos:** especificaciones, sin implementar. Figurar acá no las convierte en funciones entregadas.
 - Estas propuestas no amplían el plan de [Android](android.md#android-etapas-finales), hoy en pausa.
 
 ## Próximo paso y cómo retomar
 
-Publicar las temporadas y definir con el dueño el pase de batalla. Si el dueño pide ejecutar uno de estos planes, leer su alcance, comprobar qué existe realmente y registrar acá decisiones y aceptación.
+Publicar las temporadas y el pase gratis, y definir con el dueño cuándo vender el premium. Si el dueño pide ejecutar uno de estos planes, leer su alcance, comprobar qué existe realmente y registrar acá decisiones y aceptación.
 
 ## Guía de lectura
 
 - [Plan 1: ciclo de retorno](#plan-ciclo) — especificación de la implementación registrada.
-- [Temporadas: lo que se construyó](#temporadas-entrega).
+- [Temporadas y pase de batalla: lo que se construyó](#temporadas-entrega).
 - [Plan 2: temporadas competitivas](#plan-temporadas) — propuesta original, más grande que lo construido.
 - [Plan 3: cierre de partida](#plan-postpartido) — propuesta.
 - [Plan 4: rivalidades y desafíos](#plan-rivalidades) — propuesta.
@@ -410,17 +410,23 @@ que avance, complete y cobre una misión.
 
 <a id="temporadas-entrega"></a>
 
-### Temporadas: lo que se construyó (27/12/2026)
+### Temporadas y pase de batalla: lo que se construyó (27/12/2026)
 
-El dueño aprobó «un ranking que arranca de cero cada mes, con un premio para los mejores». Es más simple que el Plan 2: sin Elo, ubicación, divisiones ni tabla de amigos.
+El dueño aprobó un ranking que arranca de cero cada mes, con premio para los mejores, rangos que los demás vean, rachas con fuego en el lobby y un pase de batalla horizontal en su propia pantalla. **Temporada reemplaza a Ranking** (misma ruta `/ranking`); el histórico dejó de mostrarse, pero sus datos no se borran. Es más simple que el Plan 2: sin Elo, ubicación ni tabla de amigos.
 
-- **Puntos:** cada victoria 1 contra 1 online suma 1, sea quien sea el rival (decisión del dueño, 27/12: ni los puntos ni los textos distinguen rivales). Por día suman hasta 5 victorias y hasta 3 contra el mismo rival. Perder no resta; un empate lo gana quien llegó antes. Historia y parejas no cuentan.
-- **Por qué esos topes:** con las partidas reales de noviembre, quien ganó 283 en 15 días suma 50 y quien jugó los 30 días suma 126. Premia volver, no acumular. Ensayado con una consulta de sólo lectura sobre septiembre a diciembre.
-- **Premios:** marco Campeón al 1.º, marco Podio al 2.º y 3.º, medalla al top 10. Son `frames.exclusive`: no se venden y la Tienda sólo se los muestra a quien los ganó. Sin monedas.
-- **No se guardan puntos:** se calculan de `objective_game_events`. No se tocó el final de la partida.
-- **Cierre:** el cron `trucazo-cierre-temporada` corre a las 00:05 de Argentina; congela la tabla en `season_results` y entrega los premios una sola vez.
-- **Numeración:** sale del calendario (`_season_number`, enero de 2027 = 1). Antes de esa fecha, o sin la migración aplicada, el ranking se ve como siempre.
-- **Comprobado:** `supabase/tests/temporadas.sql` sobre una base local; pantallas en 390 y 320 px con datos de mentira. En producción, nada todavía.
+- **Puntos:** ganar un 1 contra 1 online suma 20, sea quien sea el rival (ni los puntos ni los textos distinguen rivales). Perder resta 5, 10, 15, 20 o 25 según el rango, nunca por debajo de cero. Contra el mismo rival cuentan las primeras 5 partidas del día; los invitados cuentan como un solo rival. Historia y parejas no cuentan.
+- **Abandono:** irse y no volver es perder, aunque la partida se anule y se devuelvan las monedas. Si todavía no se jugó ninguna carta, quien se quedó no suma.
+- **Rangos:** Baraja 0, Envido 60, Truco 200, Retruco 400, Vale Cuatro 700. Vuelven a cero cada mes. La tabla vive en `_season_table` / `_season_tier` y está **espejada** en `src/lib/season.ts`: cambiar las dos.
+- **Rachas:** victorias seguidas, sin tope diario y sin cortarse con el mes. Fuego en la mesa desde 3, 5 y 10. Sólo CSS con opacidad y `transform`. Rango y racha se piden desde el navegador a Supabase (`get_player_badges`), sin pasar por Vercel.
+- **Premios de la temporada:** marco Campeón al 1.º, marco Podio al 2.º y 3.º, medalla al top 10. Son `frames.exclusive`: no se venden y la Tienda sólo se los muestra a quien los ganó.
+- **Pase:** 20 niveles de 50 de experiencia. Partida terminada 10 (hasta 5 por día, online o Historia), misión diaria 30, desafío semanal 100. Gratis: monedas, medalla en el nivel 10 y marco en el 20. Lo que no se reclama se entrega solo al cerrar el mes.
+- **Premium:** se ve como «Próximamente»; no se puede comprar ni reclamar. Falta que el dueño decida cuándo venderlo.
+- **Numeración:** sale del calendario (`_season_number`, enero de 2027 = 1). Antes de esa fecha, o sin las migraciones aplicadas, las pantallas avisan que empieza en enero.
+- **Cierre:** `trucazo-cierre-temporada` (00:05 de Argentina) y `trucazo-cierre-pase` (00:15) entregan los premios una sola vez.
+- **Trampa:** anotar puntos y rachas nunca puede frenar el final de una partida: si el trigger `trg_record_season` falla, sólo deja un aviso en los registros.
+- **Correos del podio en pausa:** la migración apaga `ranking_email_campaign.is_active`, porque hablaban del ranking histórico y enlazaban a una pantalla que ya no lo muestra.
+- **Migraciones:** `20261227120000_temporadas.sql` y después `20261227130000_pase.sql`. Se pueden volver a correr.
+- **Comprobado el 27/12/2026:** `supabase/tests/temporadas.sql` sobre una base local reconstruida; pantallas en 390, 320 y 1280 px con datos de mentira. En producción, nada todavía.
 
 <a id="plan-temporadas"></a>
 

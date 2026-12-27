@@ -4,8 +4,9 @@
 -- Ejecutar sólo contra una base LOCAL reconstruida:
 --   psql -f supabase/tests/temporadas.sql
 --
--- Cubre puntos y topes diarios, corte de mes en hora argentina, cierre único,
--- premios que no se compran y que un jugador no pueda tocar nada de esto.
+-- Cubre puntos, pérdida, rangos, tope por rival, abandono, rachas, corte de mes
+-- en hora argentina, cierre único, premios que no se compran, el pase de batalla
+-- y que un jugador no pueda tocar nada de esto.
 -- ============================================================
 
 \set ON_ERROR_STOP on
@@ -27,27 +28,31 @@ update public.profiles set coins = 1000 where id::text like '5ea50000-%';
 create function pg_temp.j(n integer) returns uuid language sql as
   $$select ('5ea50000-0000-4000-a000-' || lpad(n::text, 12, '0'))::uuid$$;
 
--- Una victoria de p_gana contra p_pierde, terminada en p_hora (hora argentina).
+-- Una partida entre dos, terminada en p_hora (hora argentina). p_modo 'anulada':
+-- los dos se fueron; 'sin_jugar': nadie llegó a tirar una carta; 'historia'.
 create function pg_temp.gana(p_gana integer, p_pierde integer, p_hora timestamp, p_modo text default 'persona')
 returns void language plpgsql as $$
-declare v_id uuid := gen_random_uuid();
+declare v_id uuid := gen_random_uuid(); g public.games; v_at timestamptz := p_hora at time zone 'America/Argentina/Buenos_Aires';
 begin
   insert into public.tables (id, name, creator_id, creator_username, opponent_id, opponent_username, bet, is_private, status)
   values (v_id, 'Temporada', pg_temp.j(p_gana), 'a', pg_temp.j(p_pierde), 'b', 10, false, 'finished');
   insert into public.games (id, player1_id, player2_id, player1_username, player2_username,
-                            current_turn, mano_player, bet, status, winner_id)
-  values (v_id, pg_temp.j(p_gana), pg_temp.j(p_pierde), 'a', 'b', pg_temp.j(p_gana), pg_temp.j(p_gana), 20,
-          'finished', pg_temp.j(p_gana));
-  insert into public.objective_game_events (game_id, profile_id, mode, won, opponent_id, processed_at)
-  values (v_id, pg_temp.j(p_gana), p_modo, true, pg_temp.j(p_pierde), p_hora at time zone 'America/Argentina/Buenos_Aires');
-  if p_pierde < 20 then
-    insert into public.objective_game_events (game_id, profile_id, mode, won, opponent_id, processed_at)
-    values (v_id, pg_temp.j(p_pierde), p_modo, false, pg_temp.j(p_gana), p_hora at time zone 'America/Argentina/Buenos_Aires');
-  end if;
+                            current_turn, mano_player, bet, status, winner_id, played_cards)
+  values (v_id, pg_temp.j(p_gana), pg_temp.j(p_pierde), 'a', 'b', pg_temp.j(p_gana), pg_temp.j(p_gana), 20, 'finished',
+          case when p_modo <> 'anulada' then pg_temp.j(p_gana) end,
+          case when p_modo = 'sin_jugar' then '[]'::jsonb else '[{}]'::jsonb end)
+  returning * into g;
+  if p_modo = 'historia' then g.campaign_rival_id := gen_random_uuid(); end if;
+  perform public._record_season_game(g, v_at);
+  perform public._record_season_game(g, v_at);  -- un reintento no suma dos veces
 end; $$;
 
 create function pg_temp.puntos(n integer, p_mes date) returns integer language sql as
-  $$select coalesce((select points from public._season_table(p_mes) where profile_id = pg_temp.j(n)), 0)$$;
+  $$select coalesce((select points from public.season_points where season_month = p_mes and profile_id = pg_temp.j(n)), 0)$$;
+create function pg_temp.racha(n integer) returns integer language sql as
+  $$select coalesce((select wins from public.player_streaks where profile_id = pg_temp.j(n)), 0)$$;
+create function pg_temp.es(p_real integer, p_esperado integer, p_que text) returns void language plpgsql as
+  $$begin if p_real is distinct from p_esperado then raise exception '%: % (esperaba %)', p_que, p_real, p_esperado; end if; end$$;
 
 do $test$
 declare v jsonb; n integer;
@@ -57,44 +62,63 @@ begin
   if public._season_month('2027-02-01 02:59+00') <> '2027-01-01'
      or public._season_month('2027-02-01 03:00+00') <> '2027-02-01' then raise exception 'el mes no corta en hora argentina'; end if;
 
-  -- Cinco victorias el mismo día contra la misma persona: cuentan tres.
-  for n in 1..5 loop perform pg_temp.gana(1, 2, '2027-01-10 12:00'::timestamp + n * interval '1 minute'); end loop;
-  if pg_temp.puntos(1, '2027-01-01') <> 3 then raise exception 'tope por rival: %', pg_temp.puntos(1, '2027-01-01'); end if;
-  -- Otro rival el mismo día y el mismo rival otro día vuelven a sumar.
-  perform pg_temp.gana(1, 3, '2027-01-10 13:00');
-  perform pg_temp.gana(1, 2, '2027-01-11 13:00', 'revancha');
-  if pg_temp.puntos(1, '2027-01-01') <> 5 then raise exception 'otro rival u otro día no sumó'; end if;
-  -- Suma lo mismo sea quien sea el rival, con un tope de cinco por día.
-  perform pg_temp.gana(1, 21, '2027-01-12 10:00', 'bot');
-  if pg_temp.puntos(1, '2027-01-01') <> 6 then raise exception 'bot'; end if;
-  perform pg_temp.gana(1, 20, '2027-01-12 11:00');
-  if pg_temp.puntos(1, '2027-01-01') <> 7 then raise exception 'invitado'; end if;
-  for n in 4..8 loop perform pg_temp.gana(1, n, '2027-01-12 12:00'::timestamp + n * interval '1 minute'); end loop;
-  if pg_temp.puntos(1, '2027-01-01') <> 10 then raise exception 'tope diario: %', pg_temp.puntos(1, '2027-01-01'); end if;
-  -- Historia no suma.
-  perform pg_temp.gana(1, 21, '2027-01-13 10:00', 'historia');
-  if pg_temp.puntos(1, '2027-01-01') <> 10 then raise exception 'Historia sumó'; end if;
-  -- Perder no resta ni alcanza para entrar a la tabla.
-  if exists (select 1 from public._season_table('2027-01-01') where profile_id = pg_temp.j(2)) then
-    raise exception 'entró alguien sin puntos'; end if;
+  if (select array_agg(public._season_tier(x) order by x) from unnest(array[0,59,60,199,200,399,400,699,700]) x)
+     <> array[1,1,2,2,3,3,4,4,5] then raise exception 'rangos'; end if;
+
+  -- Siete victorias el mismo día contra la misma persona: cuentan cinco, para los dos.
+  update public.season_points set points = 0;
+  perform pg_temp.gana(2, 9, '2027-01-09 12:00');
+  for n in 1..7 loop perform pg_temp.gana(1, 2, '2027-01-10 12:00'::timestamp + n * interval '1 minute'); end loop;
+  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 100, 'tope por rival');
+  perform pg_temp.es(pg_temp.puntos(2, '2027-01-01'), 0, 'perder resta y no baja de cero');
+  perform pg_temp.es(pg_temp.racha(1), 7, 'la racha no tiene tope');
+  perform pg_temp.es(pg_temp.racha(2), 0, 'perder corta la racha');
+  -- Suma lo mismo sea quien sea el rival, y otro día el mismo rival vuelve a contar.
+  perform pg_temp.gana(1, 21, '2027-01-10 14:00');
+  perform pg_temp.gana(1, 20, '2027-01-10 15:00');
+  perform pg_temp.gana(1, 2, '2027-01-11 13:00');
+  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 160, 'mismo valor para todos los rivales');
+  -- Perder resta según el rango: 10 en Envido, 15 en Truco.
+  perform pg_temp.gana(21, 1, '2027-01-12 10:00');
+  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 150, 'pérdida en Envido');
+  for n in 3..5 loop perform pg_temp.gana(1, n, '2027-01-12 11:00'::timestamp + n * interval '1 minute'); end loop;
+  perform pg_temp.gana(6, 1, '2027-01-12 12:00');
+  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 195, 'pérdida en Truco');
+  -- Irse contra un bot anula la partida, pero cuenta como perder. El bot no pierde.
+  n := pg_temp.puntos(21, '2027-01-01');
+  perform pg_temp.gana(1, 3, '2027-01-13 09:00');
+  perform pg_temp.gana(1, 21, '2027-01-13 10:00', 'anulada');
+  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 200, 'abandonar');
+  perform pg_temp.es(pg_temp.racha(1), 0, 'abandonar corta la racha');
+  perform pg_temp.es(pg_temp.puntos(21, '2027-01-01'), n, 'el bot no abandona');
+  -- Irse antes de la primera carta: el que se fue pierde y el otro no suma.
+  perform pg_temp.gana(6, 1, '2027-01-13 11:00', 'sin_jugar');
+  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 185, 'irse antes de jugar');
+  perform pg_temp.es(pg_temp.puntos(6, '2027-01-01'), 20, 'ganar sin jugar no suma');
+  -- Historia no cuenta, y un invitado no tiene puntos.
+  perform pg_temp.gana(1, 21, '2027-01-13 12:00', 'historia');
+  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 185, 'Historia');
+  if exists (select 1 from public.season_points where profile_id = pg_temp.j(20)) then raise exception 'invitado con puntos'; end if;
+  -- Los invitados cuentan como un solo rival.
+  for n in 1..6 loop perform pg_temp.gana(12, 20, '2027-01-14 12:00'::timestamp + n * interval '1 minute'); end loop;
+  perform pg_temp.es(pg_temp.puntos(12, '2027-01-01'), 100, 'tope con invitados');
 
   -- Fin de mes a las 23:59 argentinas es enero; un minuto después, febrero.
-  perform pg_temp.gana(3, 4, '2027-01-31 23:59');
-  perform pg_temp.gana(3, 4, '2027-02-01 00:00');
-  if pg_temp.puntos(3, '2027-01-01') <> 1 or pg_temp.puntos(3, '2027-02-01') <> 1 then raise exception 'corte de mes'; end if;
+  perform pg_temp.gana(11, 4, '2027-01-31 23:59');
+  perform pg_temp.gana(11, 4, '2027-02-01 00:00');
+  perform pg_temp.es(pg_temp.puntos(11, '2027-01-01'), 20, 'enero');
+  perform pg_temp.es(pg_temp.puntos(11, '2027-02-01'), 20, 'febrero');
 
-  -- Doce con puntos: los premios llegan al décimo.
-  for n in 4..12 loop
-    perform pg_temp.gana(n, 2, '2027-01-20 11:00'::timestamp + n * interval '1 minute');
-    perform pg_temp.gana(n, 3, '2027-01-21 11:00'::timestamp + n * interval '1 minute');
-  end loop;
+  -- Tabla final conocida: 1 es primero y así hasta 12. El bot queda afuera aunque tenga más.
+  insert into public.season_points (season_month, profile_id, points, won, played)
+  select '2027-01-01', pg_temp.j(x), case when x = 21 then 5000 else 1000 - x * 10 end, 1, 1
+    from unnest(array[1,2,3,4,5,6,7,8,9,10,11,12,21]) x
+  on conflict (season_month, profile_id) do update set points = excluded.points;
 
-  -- 2 y 3 empatan en un punto: 2 llegó después, así que queda último.
-  perform pg_temp.gana(2, 21, '2027-01-31 23:59:30', 'bot');
-
-  v := public._season_view(pg_temp.j(2), '2027-01-01');
+  v := public._season_view(pg_temp.j(12), '2027-01-01');
   if (v->>'number')::int <> 1 or v->'players'->0->>'id' <> pg_temp.j(1)::text
      or jsonb_array_length(v->'players') <> 12 or (v->'me'->>'rank')::int <> 12
+     or (v->'me'->>'tier')::int <> 5
      or v->'previous' <> 'null'::jsonb then raise exception 'vista de temporada: %', v; end if;
 end $test$;
 
@@ -118,15 +142,15 @@ begin
   select count(*) into v_antes from public.season_results;
   if v_antes <> 12 then raise exception 'la tabla final tiene % filas', v_antes; end if;
   -- Una partida que apareciera después no cambia lo cerrado, ni premia dos veces.
-  perform pg_temp.gana(12, 5, '2027-01-25 10:00');
+  update public.season_points set points = 9999 where profile_id = pg_temp.j(12) and season_month = '2027-01-01';
   perform public._close_season('2027-01-01');
-  if (select points from public.season_results where profile_id = pg_temp.j(12)) <> 2
+  if (select points from public.season_results where profile_id = pg_temp.j(12)) <> 880
      or (select count(*) from public.season_results) <> 12 then raise exception 'el cierre no quedó congelado'; end if;
 
   if (select array_agg(frame_slug) from public.profile_frames where profile_id = pg_temp.j(1)) <> array['temporada_campeon']
      or (select count(*) from public.profile_frames where frame_slug = 'temporada_podio' and profile_id::text like '5ea50000-%') <> 2
      or (select count(*) from public.profile_medals where medal_slug = 'temporada_top10') <> 10
-     or exists (select 1 from public.profile_medals where medal_slug = 'temporada_top10' and profile_id = pg_temp.j(2)) then
+     or exists (select 1 from public.profile_medals where medal_slug = 'temporada_top10' and profile_id = pg_temp.j(11)) then
     raise exception 'premios mal entregados'; end if;
 
   v := public._season_view(pg_temp.j(1), '2027-02-01');
@@ -137,7 +161,7 @@ end $test$;
 
 -- Como jugador que no ganó nada: no ve ni consigue los marcos, y no toca la tabla.
 grant execute on function pg_temp.j(integer) to authenticated;
-select set_config('request.jwt.claim.sub', '5ea50000-0000-4000-a000-000000000002', true) \gset
+select set_config('request.jwt.claim.sub', '5ea50000-0000-4000-a000-000000000012', true) \gset
 set local role authenticated;
 do $test$
 declare v_sql text; v_paso boolean;
@@ -152,6 +176,11 @@ begin
     $$select public.buy_frame('temporada_campeon')$$,
     $$select public.set_active_frame('temporada_campeon')$$,
     $$select public._close_season('2027-01-01')$$,
+    $$select public._close_pass('2027-01-01')$$,
+    $$select public._grant_pass_level('5ea50000-0000-4000-a000-000000000012', '2027-02-01', 20)$$,
+    $$select public.claim_pass_reward(1)$$,
+    $$select public.claim_pass_reward(21)$$,
+    $$select public.claim_pass_reward(null)$$,
     $$select public._season_view('5ea50000-0000-4000-a000-000000000001', '2027-01-01')$$
   ] loop
     v_paso := true;
@@ -160,6 +189,8 @@ begin
   end loop;
   if (public.get_season_ranking()->>'number')::int <> 2 then raise exception 'get_season_ranking'; end if;
   if (public.get_my_season()->>'points')::int <> 0 then raise exception 'get_my_season sin puntos'; end if;
+  if (select count(*) from public.get_player_badges(array['5ea50000-0000-4000-a000-000000000011','5ea50000-0000-4000-a000-000000000020','5ea50000-0000-4000-a000-000000000021']::uuid[])
+       where tier = 1) <> 2 then raise exception 'insignias: el invitado no lleva rango, el resto sí'; end if;
 end $test$;
 reset role;
 
@@ -173,6 +204,71 @@ begin
 end $test$;
 reset role;
 
+-- ---------- Pase de batalla ----------
+do $test$
+declare v_id uuid; n integer;
+begin
+  -- Siete partidas en un día suman como cinco; más una misión y un desafío semanal.
+  for n in 1..7 loop
+    select id into v_id from public.games where player1_id = pg_temp.j(1) or player2_id = pg_temp.j(1) order by id offset n limit 1;
+    insert into public.objective_game_events (game_id, profile_id, mode, won, processed_at)
+    values (v_id, pg_temp.j(1), 'persona', false, '2027-02-03 15:00+00');
+  end loop;
+  perform pg_temp.es(public._pass_xp(pg_temp.j(1), '2027-02-01'), 50, 'experiencia con tope');
+  insert into public.daily_mission_assignments (profile_id, local_date, template_slug, reward_amount_snapshot, completed_at)
+  values (pg_temp.j(1), '2027-02-03', 'finish_1', 20, now()), (pg_temp.j(1), '2027-02-04', 'finish_1', 20, null),
+         (pg_temp.j(1), '2027-01-31', 'finish_1', 20, now());
+  perform pg_temp.es(public._pass_xp(pg_temp.j(1), '2027-02-01'), 80, 'experiencia con misión');
+end $test$;
+
+select coins as antes from public.profiles where id = '5ea50000-0000-4000-a000-000000000001' \gset
+set local role authenticated;
+select public.claim_pass_reward(1) is not null and public.claim_pass_reward(1) is not null as ok \gset
+do $test$ begin
+  begin perform public.claim_pass_reward(2); exception when others then return; end;
+  raise exception 'reclamó un nivel al que no llegó';
+end $test$;
+reset role;
+select coins - :antes = 50 as pagado_una_vez from public.profiles where id = '5ea50000-0000-4000-a000-000000000001' \gset
+\if :pagado_una_vez
+\else
+  do $$ begin raise exception 'el nivel 1 no pagó 50 monedas exactamente una vez'; end $$;
+\endif
+
+do $test$
+declare v_antes integer;
+begin
+  -- Cierre: entrega lo que faltaba y no repite lo reclamado.
+  insert into public.daily_mission_assignments (profile_id, local_date, template_slug, reward_amount_snapshot, completed_at)
+  select pg_temp.j(1), d::date, t, 20, now() from generate_series('2027-02-05'::date, '2027-02-15', '1 day') d,
+         unnest(array['finish_1','finish_2','win_human_1']) t;
+  select coins into v_antes from public.profiles where id = pg_temp.j(1);
+  perform public._close_pass('2027-02-01');
+  if exists (select 1 from public.pass_claims where level > 1) then raise exception 'cerró un mes en curso'; end if;
+  create or replace function public._season_month(p_at timestamptz)
+  returns date language sql stable set search_path = '' as $$select '2027-03-01'::date$$;
+  perform public._close_pass('2027-02-01');
+  perform public._close_pass('2027-02-01');
+  perform pg_temp.es((select count(*)::int from public.pass_claims where profile_id = pg_temp.j(1)), 20, 'niveles entregados');
+  -- Del 2 al 19 sin el 10: 100 + 150 + 15 de 25 = 625. Medalla y marco son nuevos: sin monedas.
+  perform pg_temp.es((select coins from public.profiles where id = pg_temp.j(1)) - v_antes, 625, 'monedas del cierre');
+  if not exists (select 1 from public.profile_frames where profile_id = pg_temp.j(1) and frame_slug = 'pase')
+     or not exists (select 1 from public.profile_medals where profile_id = pg_temp.j(1) and medal_slug = 'pase') then
+    raise exception 'faltan la medalla o el marco del pase'; end if;
+end $test$;
+
+-- La partida real: el cambio de estado dispara el registro.
+do $test$
+declare v_id uuid := gen_random_uuid();
+begin
+  insert into public.tables (id, name, creator_id, creator_username, opponent_id, opponent_username, bet, is_private, status)
+  values (v_id, 'Real', pg_temp.j(7), 'a', pg_temp.j(8), 'b', 10, false, 'playing');
+  insert into public.games (id, player1_id, player2_id, player1_username, player2_username, current_turn, mano_player, bet, status, played_cards)
+  values (v_id, pg_temp.j(7), pg_temp.j(8), 'a', 'b', pg_temp.j(7), pg_temp.j(7), 20, 'playing', '[{}]');
+  update public.games set status = 'finished', winner_id = pg_temp.j(7), player1_score = 15 where id = v_id;
+  perform pg_temp.es(pg_temp.puntos(7, '2027-03-01'), 20, 'el final de la partida no anotó');
+end $test$;
+
 rollback;
 
-\echo '✅ Temporadas: todo bien.'
+\echo '✅ Temporadas y pase: todo bien.'

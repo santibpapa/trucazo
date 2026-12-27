@@ -1,9 +1,6 @@
-'use client'
-
-import { useState, type ReactNode } from 'react'
 import { Avatar, Panel } from '@/components/ui'
-import { cn } from '@/components/ui/cn'
-import { seasonTimeLeft, type SeasonPlayer, type SeasonRankingData } from '@/lib/season'
+import TierBadge from '@/components/TierBadge'
+import { seasonTimeLeft, TIERS, type SeasonPlayer, type SeasonRankingData } from '@/lib/season'
 import RankBadge from './RankBadge'
 
 const PRIZES = [
@@ -12,90 +9,78 @@ const PRIZES = [
   { place: 'Top 10', emoji: '🏅', name: 'Medalla de temporada' },
 ]
 
-export default function SeasonRanking({ season, owner, historico }: { season: SeasonRankingData; owner: string; historico: ReactNode }) {
-  const [tab, setTab] = useState<'temporada' | 'historico'>('temporada')
+export default function SeasonRanking({ season, owner }: { season: SeasonRankingData; owner: string }) {
   const month = new Date(`${season.month}T12:00:00Z`).toLocaleDateString('es-AR', { month: 'long', timeZone: 'UTC' })
   const outside = season.me && season.me.rank > season.players.length ? season.me : null
   const podium = season.previous?.podium
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1">
-        {([['temporada', 'Temporada'], ['historico', 'Histórico']] as const).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={tab === key}
-            onClick={() => setTab(key)}
-            className={cn('min-h-11 rounded-lg text-sm font-semibold transition-colors',
-              tab === key ? 'bg-gold text-ink' : 'text-muted hover:text-cream')}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Panel className="flex flex-col gap-4 p-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-display text-lg font-extrabold text-cream">
+            Temporada {season.number} <span className="font-semibold text-muted">· {month}</span>
+          </h2>
+          <span className="shrink-0 text-xs font-semibold text-gold" suppressHydrationWarning>{seasonTimeLeft(season.ends_at)}</span>
+        </div>
+        <ul className="grid grid-cols-3 gap-2 text-center">
+          {PRIZES.map(prize => (
+            <li key={prize.place} className="flex flex-col items-center gap-1.5">
+              {prize.frame
+                ? <Avatar name="★" size={44} frame={prize.frame} />
+                : <span aria-hidden="true" className="flex h-11 items-center text-3xl leading-none">{prize.emoji}</span>}
+              <span className="text-sm font-bold text-cream">{prize.place}</span>
+              <span className="text-xs leading-tight text-muted">{prize.name}</span>
+            </li>
+          ))}
+        </ul>
+        <details className="border-t border-line pt-3 text-sm text-muted">
+          <summary className="cursor-pointer font-semibold text-cream">Puntos y rangos</summary>
+          <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
+            <li>Ganar un 1 contra 1 online suma 20 puntos.</li>
+            <li>Perder resta, y resta más cuanto más alto es tu rango. Irte de la partida cuenta como perder.</li>
+            <li>Contra el mismo rival cuentan las primeras 5 partidas del día. Los invitados cuentan como un solo rival.</li>
+            <li>Si hay empate, va primero quien llegó antes. Historia y parejas no cuentan.</li>
+          </ul>
+          <ul className="mt-3 flex flex-col gap-1.5">
+            {TIERS.map((tier, i) => (
+              <li key={tier.name} className="flex items-center justify-between gap-3">
+                <TierBadge tier={i + 1} />
+                <span className="text-xs tabular">Desde {tier.from} · perder resta {tier.loss}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </Panel>
 
-      {tab === 'historico' ? historico : (
-        <>
-          <Panel className="flex flex-col gap-4 p-4">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-display text-lg font-extrabold text-cream">
-                Temporada {season.number} <span className="font-semibold text-muted">· {month}</span>
-              </h2>
-              <span className="shrink-0 text-xs font-semibold text-gold" suppressHydrationWarning>{seasonTimeLeft(season.ends_at)}</span>
-            </div>
-            <ul className="grid grid-cols-3 gap-2 text-center">
-              {PRIZES.map(prize => (
-                <li key={prize.place} className="flex flex-col items-center gap-1.5">
-                  {prize.frame
-                    ? <Avatar name="★" size={44} frame={prize.frame} />
-                    : <span aria-hidden="true" className="flex h-11 items-center text-3xl leading-none">{prize.emoji}</span>}
-                  <span className="text-sm font-bold text-cream">{prize.place}</span>
-                  <span className="text-xs leading-tight text-muted">{prize.name}</span>
-                </li>
-              ))}
-            </ul>
-            <details className="border-t border-line pt-3 text-sm text-muted">
-              <summary className="cursor-pointer font-semibold text-cream">Cómo se suman puntos</summary>
-              <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
-                <li>Cada partida 1 contra 1 online que ganás suma 1 punto. Perder no resta.</li>
-                <li>Suman hasta 5 victorias por día, y hasta 3 contra el mismo rival.</li>
-                <li>Si hay empate, va primero quien llegó antes.</li>
-                <li>Historia y parejas no cuentan.</li>
-              </ul>
-            </details>
-          </Panel>
+      {podium && (
+        <p className="text-sm text-muted">
+          Podio de la Temporada {season.previous!.number}:{' '}
+          {podium.map((p, i) => (
+            <span key={p.rank}>{i > 0 && ' · '}{p.rank}.º <strong className="text-cream">{p.username}</strong></span>
+          ))}
+        </p>
+      )}
 
-          {podium && (
-            <p className="text-sm text-muted">
-              Podio de la Temporada {season.previous!.number}:{' '}
-              {podium.map((p, i) => (
-                <span key={p.rank}>{i > 0 && ' · '}{p.rank}.º <strong className="text-cream">{p.username}</strong></span>
-              ))}
-            </p>
-          )}
+      {season.players.length === 0 ? (
+        <Panel className="flex flex-col gap-1 border-dashed p-10 text-center">
+          <p className="font-medium text-muted">Todavía no sumó nadie</p>
+          <p className="text-sm text-subtle">Ganá una partida online y arrancás primero.</p>
+        </Panel>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {season.players.map(p => <SeasonRow key={p.id} player={p} me={p.id === owner} />)}
+        </div>
+      )}
 
-          {season.players.length === 0 ? (
-            <Panel className="flex flex-col gap-1 border-dashed p-10 text-center">
-              <p className="font-medium text-muted">Todavía no sumó nadie</p>
-              <p className="text-sm text-subtle">Ganá una partida online y arrancás primero.</p>
-            </Panel>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {season.players.map(p => <SeasonRow key={p.id} player={p} me={p.id === owner} />)}
-            </div>
-          )}
-
-          {outside && (
-            <div className="flex flex-col gap-2">
-              <p className="text-xs uppercase tracking-widest text-subtle">Tu puesto</p>
-              <SeasonRow player={outside} me />
-            </div>
-          )}
-          {!season.me && season.players.length > 0 && (
-            <p className="text-center text-sm text-muted">Todavía no sumaste puntos en esta temporada.</p>
-          )}
-        </>
+      {outside && (
+        <div className="flex flex-col gap-2">
+          <p className="text-xs uppercase tracking-widest text-subtle">Tu puesto</p>
+          <SeasonRow player={outside} me />
+        </div>
+      )}
+      {!season.me && season.players.length > 0 && (
+        <p className="text-center text-sm text-muted">Todavía no sumaste puntos en esta temporada.</p>
       )}
     </>
   )
@@ -111,7 +96,8 @@ function SeasonRow({ player, me }: { player: SeasonPlayer; me?: boolean }) {
           {player.username}
           {me && <span className="ml-1 text-gold">(vos)</span>}
         </p>
-        <p className="text-[11px] text-subtle">
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-subtle">
+          <TierBadge tier={player.tier} />
           {player.won} {player.won === 1 ? 'ganada' : 'ganadas'} de {player.played}
         </p>
       </div>

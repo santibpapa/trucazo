@@ -17,7 +17,8 @@ import { useCommunity } from '@/lib/useCommunity'
 import ObjectivesFloatingButton from '@/components/objectives/ObjectivesFloatingButton'
 import TournamentLobbyAccess from '@/components/tournaments/TournamentLobbyAccess'
 import type { ObjectivesData } from '@/lib/objectives'
-import { seasonTimeLeft, type MySeason } from '@/lib/season'
+import { seasonTimeLeft, streakLevel, type MySeason, type PlayerBadge } from '@/lib/season'
+import TierBadge from '@/components/TierBadge'
 import { teamModeEnabled, type TeamSnapshot } from '@/lib/team-game'
 import { tournamentModeEnabled } from '@/lib/tournaments'
 import TeamTables from '@/components/game/TeamTables'
@@ -152,6 +153,19 @@ export default function LobbyClient({
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tables])
+
+  // Rango y racha de quien abrió cada mesa. Se piden una vez por mesa y no por
+  // persona: quien vuelve a abrir puede venir de ganar o de perder.
+  const [badges, setBadges] = useState<Record<string, PlayerBadge>>({})
+  const badgeTables = useRef(new Set<string>())
+  useEffect(() => {
+    const fresh = tables.filter(t => !badgeTables.current.has(t.id))
+    if (fresh.length === 0) return
+    for (const t of fresh) badgeTables.current.add(t.id)
+    supabase.rpc('get_player_badges', { p_ids: Array.from(new Set(fresh.map(t => t.creator_id))) }).then(({ data }) => {
+      if (data) setBadges(prev => ({ ...prev, ...Object.fromEntries((data as PlayerBadge[]).map(b => [b.id, b])) }))
+    })
+  }, [tables, supabase])
 
   // Volver de la tienda debe traer la lista actual, no depender de la caché
   // de navegación ni de que justo se cree una mesa nueva en tiempo real.
@@ -408,7 +422,7 @@ export default function LobbyClient({
         <nav className="flex flex-col gap-1 mt-2">
           <NavItem href={mainMenuHref || '/lobby'} icon={<HomeIcon />} label={mainMenuHref ? 'Menú principal' : 'Inicio'} active={!mainMenuHref} />
           <NavItem href={campaignHref} icon={<SwordsIcon />} label={mainMenuHref ? 'Modo Campaña' : 'Modo Historia'} />
-          <NavItem href="/ranking" icon={<RankIcon />} label="Ranking" />
+          <NavItem href="/ranking" icon={<RankIcon />} label="Temporada" />
           <NavItem href="/comunidad" icon={<UsersIcon />} label="Amigos" badge={friendsBadge} />
           <button
             type="button"
@@ -592,19 +606,28 @@ export default function LobbyClient({
           </Button>
 
           {mySeason && (
-            <Link
-              href="/ranking"
-              prefetch={false}
-              className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-2 text-sm hover:border-gold/60"
-            >
-              <span className="min-w-0">
+            <div className="grid grid-cols-2 gap-3">
+              <Link
+                href="/ranking"
+                prefetch={false}
+                className="flex min-h-11 flex-col gap-1.5 rounded-xl border border-line bg-surface px-4 py-3 text-sm hover:border-gold/60"
+              >
                 <span className="font-semibold text-cream">Temporada {mySeason.number}</span>
-                <span className="block text-xs text-subtle" suppressHydrationWarning>{seasonTimeLeft(mySeason.ends_at)}</span>
-              </span>
-              <span className="shrink-0 font-semibold text-gold tabular">
-                {mySeason.rank ? `Puesto ${mySeason.rank} · ${mySeason.points} pts` : 'Ganá y sumá puntos'} ›
-              </span>
-            </Link>
+                <span><TierBadge tier={mySeason.tier} /></span>
+                <span className="text-xs text-subtle tabular">
+                  {mySeason.rank ? `Puesto ${mySeason.rank} · ${mySeason.points} pts` : 'Ganá y sumá puntos'}
+                </span>
+              </Link>
+              <Link
+                href="/pase"
+                prefetch={false}
+                className="flex min-h-11 flex-col gap-1.5 rounded-xl border border-line bg-surface px-4 py-3 text-sm hover:border-gold/60"
+              >
+                <span className="font-semibold text-cream">Pase de batalla</span>
+                <span className="text-xs text-gold">Subí de nivel y ganá premios</span>
+                <span className="text-xs text-subtle" suppressHydrationWarning>{seasonTimeLeft(mySeason.ends_at)}</span>
+              </Link>
+            </div>
           )}
 
           {/* Lista de mesas */}
@@ -622,10 +645,13 @@ export default function LobbyClient({
             )}
 
             <div className="grid gap-3 sm:grid-cols-2">
-              {tables.map(table => (
+              {tables.map(table => {
+                const badge = badges[table.creator_id]
+                const fire = streakLevel(badge?.streak ?? 0)
+                return (
+                <div key={table.id} className={fire ? `racha racha-${fire}` : undefined}>
                 <Panel
-                  key={table.id}
-                  className="p-4 flex flex-col gap-3 transition-shadow duration-200 hover:shadow-lift"
+                  className="relative p-4 flex flex-col gap-3 transition-shadow duration-200 hover:shadow-lift"
                 >
                   <div className="flex items-center justify-between gap-2 min-w-0">
                     <p className="font-semibold text-cream truncate">{table.name}</p>
@@ -636,6 +662,7 @@ export default function LobbyClient({
                   <div className="flex items-center gap-2 -mt-1.5 min-w-0">
                     <Avatar url={creatorAvatars[table.creator_id]} name={table.creator_username} size={22} frame={creatorFrames[table.creator_id]} />
                     <p className="text-sm text-subtle truncate">por {table.creator_username}</p>
+                    {badge?.tier && <TierBadge tier={badge.tier} />}
                     {!isGuest && table.creator_id !== profile.id && <SafetyActions kind="table" target={table.id} label="Denunciar mesa" />}
                   </div>
                   <div className="flex items-center justify-between gap-3">
@@ -645,6 +672,7 @@ export default function LobbyClient({
                       </span>
                       <Coins amount={table.bet} size="sm" />
                     </div>
+                    {fire > 0 && <span className="ml-auto whitespace-nowrap text-xs font-bold text-[#ffb057]">🔥 {badge.streak} seguidas</span>}
                     {table.creator_id !== profile.id ? (
                       <Button
                         size="sm"
@@ -658,7 +686,9 @@ export default function LobbyClient({
                     )}
                   </div>
                 </Panel>
-              ))}
+                </div>
+                )
+              })}
             </div>
           </section>
           {teamModeEnabled && !readyMatch && <TeamTables onPlayUnavailable={onPlayUnavailable ?? onTeamPlayUnavailable} />}
@@ -852,7 +882,7 @@ export default function LobbyClient({
         className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 flex min-h-[calc(4.25rem+env(safe-area-inset-bottom))] items-stretch border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <BottomTab href="/lobby" icon={<HomeIcon size={22} />} label="Inicio" active />
-        <BottomTab href="/ranking" icon={<RankIcon size={22} />} label="Ranking" />
+        <BottomTab href="/ranking" icon={<RankIcon size={22} />} label="Temporada" />
         <CampaignBottomTab href={campaignHref} />
         <BottomTab href="/tienda" icon={<StoreIcon size={22} />} label="Tienda" />
         <BottomTab

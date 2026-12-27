@@ -12,7 +12,7 @@ const build = await c.evaluate("fetch('/build-info.json').then(r=>r.json()).then
 assert.equal(await c.evaluate('JSON.parse(localStorage.getItem("trucazo:mobile:auth:v1")).user.id'), qa.id)
 const results = []
 try {
-  for (const [route, title] of [['profile', qa.username], ['ranking', 'Ranking'], ['tienda', 'Tienda'], ['torneos', 'Torneos'], ['convivencia', 'Convivencia']]) {
+  for (const [route, title] of [['profile', qa.username], ['ranking', 'Temporada'], ['tienda', 'Tienda'], ['torneos', 'Torneos'], ['convivencia', 'Convivencia']]) {
     await c.evaluate('location.hash=' + JSON.stringify('#/' + route))
     let view
     for (let i = 0; i < 100; i++) {

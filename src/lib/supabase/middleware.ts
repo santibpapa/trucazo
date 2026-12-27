@@ -22,6 +22,7 @@ export async function updateSession(request: NextRequest) {
     '/game',
     '/profile',
     '/ranking',
+    '/pase',
     '/tienda',
     '/comunidad',
     '/historia',

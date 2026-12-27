@@ -1,15 +1,15 @@
 -- ============================================================
--- TEMPORADAS: ranking mensual que arranca de cero, con premio
+-- TEMPORADAS: ranking mensual que arranca de cero, con rangos, premios y rachas
 --
--- Los puntos NO se guardan: se calculan de objective_game_events, que ya tiene
--- una fila por jugador registrado y partida 1v1 válida. Así no se toca el final
--- de la partida y un reintento no puede sumar dos veces.
+-- Reglas (espejadas en src/lib/season.ts y en el texto de SeasonRanking.tsx):
+--   - Ganar un 1 contra 1 online suma 20 puntos, sea quien sea el rival.
+--   - Perder resta según el rango: 5, 10, 15, 20 o 25. Nunca se baja de cero.
+--   - Contra el mismo rival cuentan las primeras 5 partidas del día. Los
+--     invitados cuentan como un solo rival: abrir uno nuevo no cuesta nada.
+--   - Irse y no volver cuenta como perder, aunque la partida quede anulada.
+--   - Historia y parejas no cuentan.
 --
--- Reglas (espejadas en el texto de src/app/ranking/SeasonRanking.tsx):
---   - Cada victoria 1 contra 1 online suma 1 punto, sea quien sea el rival.
---   - Por día suman hasta 5 victorias, y hasta 3 contra el mismo rival.
---   - Si hay empate, va primero quien llegó antes a esos puntos.
---   - Historia no cuenta (tiene su propio ranking) y parejas tampoco.
+-- La racha (victorias seguidas) no depende del mes ni de los topes.
 --
 -- Al cambiar el mes en Argentina, un cron guarda la tabla final y entrega los
 -- premios. La Temporada 1 es enero de 2027.
@@ -96,8 +96,41 @@ alter table public.season_results enable row level security;
 revoke all on table public.season_results from public, anon, authenticated;
 grant all on table public.season_results to service_role;
 
-create index if not exists objective_game_events_time_idx
-  on public.objective_game_events(processed_at);
+-- ---------- Estado vivo ----------
+create table if not exists public.season_points (
+  season_month date not null,
+  profile_id   uuid not null references public.profiles(id) on delete cascade,
+  points       integer not null default 0 check (points >= 0),
+  won          integer not null default 0,
+  played       integer not null default 0,
+  reached_at   timestamptz not null default now(),   -- cuándo llegó a los puntos que tiene
+  primary key (season_month, profile_id)
+);
+create index if not exists season_points_profile_idx on public.season_points(profile_id);
+
+-- Una fila por jugador y partida: evita sumar dos veces y cuenta el tope diario.
+create table if not exists public.season_games (
+  game_id     uuid not null references public.games(id) on delete cascade,
+  profile_id  uuid not null references public.profiles(id) on delete cascade,
+  opponent_id uuid references public.profiles(id) on delete set null,  -- null: invitado
+  local_date  date not null,
+  won         boolean not null,
+  delta       integer not null default 0,
+  primary key (game_id, profile_id)
+);
+create index if not exists season_games_day_idx on public.season_games(profile_id, local_date);
+create index if not exists season_games_opponent_idx on public.season_games(opponent_id);
+
+create table if not exists public.player_streaks (
+  profile_id uuid primary key references public.profiles(id) on delete cascade,
+  wins       integer not null default 0 check (wins >= 0)
+);
+
+alter table public.season_points enable row level security;
+alter table public.season_games enable row level security;
+alter table public.player_streaks enable row level security;
+revoke all on table public.season_points, public.season_games, public.player_streaks from public, anon, authenticated;
+grant all on table public.season_points, public.season_games, public.player_streaks to service_role;
 
 -- ---------- Cálculo ----------
 -- El mes (primer día) en curso según la hora argentina.
@@ -112,41 +145,101 @@ returns integer language sql immutable set search_path = '' as $function$
   select ((extract(year from p_month) - 2027) * 12 + extract(month from p_month))::integer;
 $function$;
 
+-- Rango de 1 a 5: Baraja, Envido, Truco, Retruco y Vale Cuatro.
+create or replace function public._season_tier(p_points integer)
+returns integer language sql immutable set search_path = '' as $function$
+  select case when p_points >= 700 then 5 when p_points >= 400 then 4
+              when p_points >= 200 then 3 when p_points >= 60 then 2 else 1 end;
+$function$;
+
 create or replace function public._season_table(p_month date)
 returns table (profile_id uuid, rank integer, points integer, won integer, played integer)
 language sql stable security definer set search_path = '' as $function$
-  with victorias as (
-    -- Orden del día contra el mismo rival.
-    select e.profile_id, e.game_id, e.processed_at,
-           (e.processed_at at time zone 'America/Argentina/Buenos_Aires')::date as dia,
-           row_number() over (
-             partition by e.profile_id, e.opponent_id,
-                          (e.processed_at at time zone 'America/Argentina/Buenos_Aires')::date
-             order by e.processed_at, e.game_id) as con_el_rival
-      from public.objective_game_events e
-     where e.won and e.mode <> 'historia'
-       and e.processed_at >= p_month::timestamp at time zone 'America/Argentina/Buenos_Aires'
-       and e.processed_at < (p_month + interval '1 month') at time zone 'America/Argentina/Buenos_Aires'
-  ), validas as (
-    select v.*, row_number() over (partition by v.profile_id, v.dia order by v.processed_at, v.game_id) as del_dia
-      from victorias v where v.con_el_rival <= 3
-  ), puntos as (
-    select v.profile_id, count(*)::integer as points, max(v.processed_at) as ultimo
-      from validas v where v.del_dia <= 5 group by v.profile_id
-  ), sumas as (
-    select p.profile_id, p.points, p.ultimo,
-           count(*) filter (where e.won)::integer as won, count(*)::integer as played
-      from puntos p join public.objective_game_events e on e.profile_id = p.profile_id
-     where e.mode <> 'historia'
-       and e.processed_at >= p_month::timestamp at time zone 'America/Argentina/Buenos_Aires'
-       and e.processed_at < (p_month + interval '1 month') at time zone 'America/Argentina/Buenos_Aires'
-     group by p.profile_id, p.points, p.ultimo
-  )
   select s.profile_id,
-         row_number() over (order by s.points desc, s.ultimo, s.profile_id)::integer,
+         row_number() over (order by s.points desc, s.reached_at, s.profile_id)::integer,
          s.points, s.won, s.played
-    from sumas s;
+    from public.season_points s join public.profiles p on p.id = s.profile_id
+   where s.season_month = p_month and s.points > 0 and not p.is_bot;
 $function$;
+
+-- ---------- Resultado de cada partida ----------
+create or replace function public._record_season_game(p_game public.games, p_at timestamptz)
+returns void language plpgsql security definer set search_path = '' as $function$
+declare
+  v_month date := public._season_month(p_at);
+  v_day date := (p_at at time zone 'America/Argentina/Buenos_Aires')::date;
+  -- ¿Se llegó a jugar? Una mesa donde nadie tiró una carta no premia a nadie.
+  v_started boolean := coalesce(jsonb_array_length(p_game.played_cards), 0) > 0
+                       or p_game.hand_number > 1 or p_game.player1_score + p_game.player2_score > 0;
+  v_uid uuid;
+  v_opponent uuid;
+  v_bot boolean;
+  v_won boolean;
+  v_delta integer;
+  v_points integer;
+begin
+  if p_game.campaign_rival_id is not null then return; end if;
+  if p_game.winner_id is null and not v_started then return; end if;
+
+  -- Siempre en el mismo orden, para que dos partidas simultáneas no se traben.
+  foreach v_uid in array array[least(p_game.player1_id, p_game.player2_id), greatest(p_game.player1_id, p_game.player2_id)] loop
+    select p.is_bot into v_bot from public.profiles p join auth.users u on u.id = p.id
+     where p.id = v_uid and not coalesce(u.is_anonymous, false);
+    if not found then continue; end if;                          -- invitado
+    v_won := coalesce(p_game.winner_id = v_uid, false);
+    if v_won and not v_started then continue; end if;            -- el otro ni empezó
+    if p_game.winner_id is null and v_bot then continue; end if; -- el bot no se fue: se fue el otro
+
+    v_opponent := case when v_uid = p_game.player1_id then p_game.player2_id else p_game.player1_id end;
+    if exists (select 1 from auth.users u where u.id = v_opponent and u.is_anonymous) then v_opponent := null; end if;
+
+    insert into public.season_games (game_id, profile_id, opponent_id, local_date, won)
+    values (p_game.id, v_uid, v_opponent, v_day, v_won) on conflict do nothing;
+    if not found then continue; end if;
+
+    insert into public.player_streaks as s (profile_id, wins) values (v_uid, v_won::integer)
+    on conflict (profile_id) do update set wins = case when v_won then s.wins + 1 else 0 end;
+
+    if public._season_number(v_month) < 1 then continue; end if;
+
+    insert into public.season_points (season_month, profile_id) values (v_month, v_uid) on conflict do nothing;
+    select s.points into v_points from public.season_points s
+     where s.season_month = v_month and s.profile_id = v_uid for update;
+
+    v_delta := case
+      when (select count(*) from public.season_games g
+             where g.profile_id = v_uid and g.local_date = v_day
+               and g.opponent_id is not distinct from v_opponent) > 5 then 0
+      when v_won then 20
+      else -least(v_points, 5 * public._season_tier(v_points)) end;
+
+    update public.season_points s
+       set points = s.points + v_delta, played = s.played + 1, won = s.won + v_won::integer,
+           reached_at = case when v_delta <> 0 then p_at else s.reached_at end
+     where s.season_month = v_month and s.profile_id = v_uid;
+    update public.season_games g set delta = v_delta where g.game_id = p_game.id and g.profile_id = v_uid;
+  end loop;
+end;
+$function$;
+
+create or replace function public.record_season_on_game_finished()
+returns trigger language plpgsql security definer set search_path = '' as $function$
+begin
+  -- Un problema con los puntos nunca puede impedir que la partida termine.
+  begin
+    perform public._record_season_game(new, now());
+  exception when others then
+    raise warning 'temporada: no se pudo anotar la partida %: %', new.id, sqlerrm;
+  end;
+  return null;
+end;
+$function$;
+
+drop trigger if exists trg_record_season on public.games;
+create trigger trg_record_season
+after update of status on public.games
+for each row when (new.status = 'finished' and old.status is distinct from 'finished')
+execute function public.record_season_on_game_finished();
 
 -- ---------- Cierre y premios (idempotente) ----------
 create or replace function public._close_season(p_month date)
@@ -184,7 +277,7 @@ returns jsonb language sql stable security definer set search_path = '' as $func
     select t.rank, t.profile_id = p_uid as me, jsonb_build_object(
              'id', p.id, 'username', p.username, 'avatar_url', p.avatar_url,
              'active_frame', p.active_frame, 'medal', public.active_medal_for(p.id),
-             'rank', t.rank, 'points', t.points, 'won', t.won, 'played', t.played) as fila
+             'rank', t.rank, 'tier', public._season_tier(t.points), 'points', t.points, 'won', t.won, 'played', t.played) as fila
       from tabla t join public.profiles p on p.id = t.profile_id
      where t.rank <= 50 or t.profile_id = p_uid
   ), anterior as (
@@ -219,24 +312,56 @@ $function$;
 -- El renglón del lobby: número, cierre y lo propio.
 create or replace function public.get_my_season()
 returns jsonb language plpgsql stable security definer set search_path = '' as $function$
-declare v_month date := public._season_month(now());
+declare
+  v_month date := public._season_month(now());
+  v_points integer;
 begin
   if auth.uid() is null then raise exception 'no autenticado'; end if;
   if public._season_number(v_month) < 1 then return null; end if;
+  select s.points into v_points from public.season_points s
+   where s.season_month = v_month and s.profile_id = auth.uid();
   return jsonb_build_object(
     'number', public._season_number(v_month),
-    'ends_at', (v_month + interval '1 month') at time zone 'America/Argentina/Buenos_Aires')
-    || coalesce((select jsonb_build_object('rank', t.rank, 'points', t.points)
-                   from public._season_table(v_month) t where t.profile_id = auth.uid()),
-                jsonb_build_object('rank', null, 'points', 0));
+    'ends_at', (v_month + interval '1 month') at time zone 'America/Argentina/Buenos_Aires',
+    'points', coalesce(v_points, 0),
+    'tier', public._season_tier(coalesce(v_points, 0)),
+    'rank', (select t.rank from public._season_table(v_month) t where t.profile_id = auth.uid()));
 end;
 $function$;
+
+-- Rango y racha de quienes abrieron mesa. Los invitados no tienen rango.
+create or replace function public.get_player_badges(p_ids uuid[])
+returns table (id uuid, tier integer, streak integer)
+language plpgsql stable security definer set search_path = '' as $function$
+declare v_month date := public._season_month(now());
+begin
+  if auth.uid() is null then raise exception 'no autenticado'; end if;
+  return query
+    select p.id,
+           case when public._season_number(v_month) >= 1 then public._season_tier(coalesce(sp.points, 0)) end,
+           coalesce(st.wins, 0)
+      from public.profiles p
+      join auth.users u on u.id = p.id and not coalesce(u.is_anonymous, false)
+      left join public.season_points sp on sp.profile_id = p.id and sp.season_month = v_month
+      left join public.player_streaks st on st.profile_id = p.id
+     where p.id = any (p_ids[1:100]);
+end;
+$function$;
+
+-- El correo del podio habla del ranking histórico, que deja de verse. Queda en
+-- pausa; se reactiva con is_active = true.
+update public.ranking_email_campaign set is_active = false, updated_at = now() where id;
 
 revoke all on function public._season_month(timestamptz) from public, anon, authenticated;
 revoke all on function public._season_number(date) from public, anon, authenticated;
 revoke all on function public._season_table(date) from public, anon, authenticated;
 revoke all on function public._close_season(date) from public, anon, authenticated;
 revoke all on function public._season_view(uuid, date) from public, anon, authenticated;
+revoke all on function public._season_tier(integer) from public, anon, authenticated;
+revoke all on function public._record_season_game(public.games, timestamptz) from public, anon, authenticated;
+revoke all on function public.record_season_on_game_finished() from public, anon, authenticated;
+revoke all on function public.get_player_badges(uuid[]) from public, anon;
+grant execute on function public.get_player_badges(uuid[]) to authenticated;
 revoke all on function public.get_season_ranking() from public, anon;
 revoke all on function public.get_my_season() from public, anon;
 grant execute on function public.get_season_ranking() to authenticated;

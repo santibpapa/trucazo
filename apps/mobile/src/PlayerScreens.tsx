@@ -28,14 +28,14 @@ export default function PlayerScreens({ screen, owner, online, fromSettings = fa
       const identity = await client.auth.getUser()
       if (identity.error || identity.data.user?.id !== owner) throw new Error('Entrá con tu cuenta.')
       const next: Data = screen === '/profile' ? { screen, data: await loadProfile(client, owner) }
-        : screen === '/ranking' ? { screen, data: await loadRanking(client, owner) }
+        : screen === '/ranking' ? { screen, data: await loadRanking(client) }
         : { screen, data: await loadShop(client, owner) }
       if (!disposed && cachedSession()?.user.id === owner) setResult(next)
     })().catch(() => { if (!disposed) setError('No pudimos cargar la pantalla. Reintentá en un momento.') })
     return () => { disposed = true }
   }, [screen, owner, online, revision])
   if (!online || !result) return <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
-    <p role={error ? 'alert' : 'status'}>{!online ? 'Conectate para consultar tu perfil, ranking y tienda.' : error || 'Cargando…'}</p>
+    <p role={error ? 'alert' : 'status'}>{!online ? 'Conectate para consultar tu perfil, temporada y tienda.' : error || 'Cargando…'}</p>
     {online && error && <Button onClick={() => setRevision(value => value + 1)}>Reintentar</Button>}
     <a href={fromSettings ? '#/ajustes' : '#/lobby'} className="text-gold">{fromSettings ? 'Volver a Ajustes' : 'Volver al lobby'}</a>
     {!online && <a href="#/historia/offline" className="text-gold">Historia sin internet</a>}

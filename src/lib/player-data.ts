@@ -13,39 +13,11 @@ export async function loadProfile(client: SupabaseClient, owner: string) {
   return { profile: profile.data as Profile, history: (history.data ?? []) as GameHistory[], earnedMedals: (medals.data ?? []) as string[] }
 }
 
-export interface RankedPlayer {
-  id: string
-  username: string
-  avatar_url: string | null
-  active_frame: string | null
-  games_won: number
-  games_played: number
-}
-
-export async function loadRanking(client: SupabaseClient, owner: string) {
-  const [top, mine, season] = await Promise.all([
-    client.from('profiles').select('id,username,avatar_url,active_frame,games_won,games_played')
-      .eq('is_bot', false).gt('games_won', 0).order('games_won', { ascending: false })
-      .order('games_played', { ascending: true }).order('id', { ascending: true }).limit(50),
-    client.from('profiles').select('id,username,avatar_url,active_frame,games_won,games_played').eq('id', owner).single(),
-    // Si falla o la migración no está aplicada, queda el ranking histórico solo.
-    client.rpc('get_season_ranking'),
-  ])
-  if (top.error || mine.error) throw top.error || mine.error
-  const players = (top.data ?? []) as RankedPlayer[], myRow = mine.data as RankedPlayer
-  const myIndex = players.findIndex(p => p.id === owner)
-  const ids = Array.from(new Set([...players.map(p => p.id), owner]))
-  const [medals, ahead] = await Promise.all([
-    client.rpc('get_active_medals', { p_ids: ids }),
-    myIndex < 0 && myRow.games_won > 0
-      ? client.from('profiles').select('id', { count: 'exact', head: true }).eq('is_bot', false)
-        .gt('games_won', myRow.games_won)
-      : Promise.resolve({ count: 0, error: null }),
-  ])
-  if (medals.error || ahead.error) throw medals.error || ahead.error
-  return { players, myRow, myIndex, myRank: myIndex >= 0 ? myIndex + 1 : myRow.games_won > 0 ? (ahead.count ?? 0) + 1 : null,
-    medals: (medals.data ?? []) as { id: string; medal: string }[],
-    season: (season.data ?? null) as SeasonRankingData | null }
+export async function loadRanking(client: SupabaseClient) {
+  const { data, error } = await client.rpc('get_season_ranking')
+  // PGRST202: la migración todavía no se aplicó. Se muestra como «no empezó».
+  if (error && error.code !== 'PGRST202') throw error
+  return { season: (data ?? null) as SeasonRankingData | null }
 }
 
 export async function loadShop(client: SupabaseClient, owner: string) {
