@@ -37,9 +37,9 @@ Se conservan la estética, las comprobaciones de una sola pantalla, el arte y su
 
 ### Salones, cartas y adaptación de la mesa
 
-Licencia de las cartas: baraja GNU de Germarquezm/Basquetteur, CC BY-SA3.0; adaptación por carta y WebP con atribución en [public/cartas/LICENCIA.txt](../public/cartas/LICENCIA.txt). La revisión y aceptación de los demás recursos de Android se registra en [ANDROID-15](https://github.com/santibpapa/trucazo/blob/31721f5f2161a35921bb4529c006fc195cf0aab4/docs/android.md#android-etapa-15); no modifica las convenciones visuales.
+Licencia de las cartas: baraja GNU de Germarquezm/Basquetteur, CC BY-SA 3.0; adaptación por carta y WebP con atribución en [public/cartas/LICENCIA.txt](../public/cartas/LICENCIA.txt). La revisión y aceptación de los demás recursos de Android se registra en [ANDROID-15](https://github.com/santibpapa/trucazo/blob/31721f5f2161a35921bb4529c006fc195cf0aab4/docs/android.md#android-etapa-15); no modifica las convenciones visuales.
 
-Procedencia de personajes, avatares, fondos e ícono: el dueño confirmó el16/10/2026 que son propios/generados con IA. Se conserva esa declaración de origen y el arte existente. Los tres WAV neutros están registrados como generados internamente en su incorporación (`0f83ef6`, `src/lib/sounds.ts`). Las cartas y Geist mantienen sus licencias de terceros; esta anotación no modifica las convenciones visuales.
+Procedencia de personajes, avatares, fondos e ícono: el dueño confirmó el 16/10/2026 que son propios/generados con IA. Se conserva esa declaración de origen y el arte existente. Los tres WAV neutros están registrados como generados internamente en su incorporación (`0f83ef6`, `src/lib/sounds.ts`). Las cartas y Geist mantienen sus licencias de terceros; esta anotación no modifica las convenciones visuales.
 
 Implementación visual y evidencia de sus revisiones.
 
