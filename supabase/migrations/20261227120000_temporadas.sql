@@ -6,10 +6,9 @@
 -- de la partida y un reintento no puede sumar dos veces.
 --
 -- Reglas (espejadas en el texto de src/app/ranking/SeasonRanking.tsx):
---   - Ganarle a una persona registrada: 5 puntos.
---   - Ganarle a la computadora o a un invitado: 1 punto.
---   - Tope de 3 victorias por día contra la misma persona, y de 3 por día
---     sumando computadora e invitados.
+--   - Cada victoria 1 contra 1 online suma 1 punto, sea quien sea el rival.
+--   - Por día suman hasta 5 victorias, y hasta 3 contra el mismo rival.
+--   - Si hay empate, va primero quien llegó antes a esos puntos.
 --   - Historia no cuenta (tiene su propio ranking) y parejas tampoco.
 --
 -- Al cambiar el mes en Argentina, un cron guarda la tabla final y entrega los
@@ -116,34 +115,37 @@ $function$;
 create or replace function public._season_table(p_month date)
 returns table (profile_id uuid, rank integer, points integer, won integer, played integer)
 language sql stable security definer set search_path = '' as $function$
-  with partidas as (
-    select e.profile_id, e.won, e.game_id, e.processed_at, e.opponent_id,
+  with victorias as (
+    -- Orden del día contra el mismo rival.
+    select e.profile_id, e.game_id, e.processed_at,
            (e.processed_at at time zone 'America/Argentina/Buenos_Aires')::date as dia,
-           e.mode <> 'bot' and u.id is not null and not coalesce(u.is_anonymous, false) as persona
+           row_number() over (
+             partition by e.profile_id, e.opponent_id,
+                          (e.processed_at at time zone 'America/Argentina/Buenos_Aires')::date
+             order by e.processed_at, e.game_id) as con_el_rival
       from public.objective_game_events e
-      left join auth.users u on u.id = e.opponent_id
+     where e.won and e.mode <> 'historia'
+       and e.processed_at >= p_month::timestamp at time zone 'America/Argentina/Buenos_Aires'
+       and e.processed_at < (p_month + interval '1 month') at time zone 'America/Argentina/Buenos_Aires'
+  ), validas as (
+    select v.*, row_number() over (partition by v.profile_id, v.dia order by v.processed_at, v.game_id) as del_dia
+      from victorias v where v.con_el_rival <= 3
+  ), puntos as (
+    select v.profile_id, count(*)::integer as points, max(v.processed_at) as ultimo
+      from validas v where v.del_dia <= 5 group by v.profile_id
+  ), sumas as (
+    select p.profile_id, p.points, p.ultimo,
+           count(*) filter (where e.won)::integer as won, count(*)::integer as played
+      from puntos p join public.objective_game_events e on e.profile_id = p.profile_id
      where e.mode <> 'historia'
        and e.processed_at >= p_month::timestamp at time zone 'America/Argentina/Buenos_Aires'
        and e.processed_at < (p_month + interval '1 month') at time zone 'America/Argentina/Buenos_Aires'
-  ), numeradas as (
-    -- El orden del día dentro de cada tope: por rival, o computadora e invitados juntos.
-    select p.*, row_number() over (
-             partition by p.profile_id, p.dia, p.won, p.persona,
-                          case when p.persona then p.opponent_id end
-             order by p.processed_at, p.game_id) as del_dia
-      from partidas p
-  ), sumas as (
-    select n.profile_id,
-           sum(case when not n.won or n.del_dia > 3 then 0
-                    when n.persona then 5 else 1 end)::integer as points,
-           count(*) filter (where n.won)::integer as won,
-           count(*)::integer as played
-      from numeradas n group by n.profile_id
+     group by p.profile_id, p.points, p.ultimo
   )
   select s.profile_id,
-         row_number() over (order by s.points desc, s.won desc, s.played, s.profile_id)::integer,
+         row_number() over (order by s.points desc, s.ultimo, s.profile_id)::integer,
          s.points, s.won, s.played
-    from sumas s where s.points > 0;
+    from sumas s;
 $function$;
 
 -- ---------- Cierre y premios (idempotente) ----------

@@ -58,10 +58,10 @@ export default function SeasonRanking({ season, owner, historico }: { season: Se
             <details className="border-t border-line pt-3 text-sm text-muted">
               <summary className="cursor-pointer font-semibold text-cream">Cómo se suman puntos</summary>
               <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
-                <li>Ganarle a una persona registrada: 5 puntos.</li>
-                <li>Ganarle a la computadora o a un invitado: 1 punto.</li>
-                <li>Por día suman hasta 3 victorias contra la misma persona, y hasta 3 entre computadora e invitados.</li>
-                <li>Perder no resta. Cuentan las partidas 1 contra 1 online; Historia y parejas, no.</li>
+                <li>Cada partida 1 contra 1 online que ganás suma 1 punto. Perder no resta.</li>
+                <li>Suman hasta 5 victorias por día, y hasta 3 contra el mismo rival.</li>
+                <li>Si hay empate, va primero quien llegó antes.</li>
+                <li>Historia y parejas no cuentan.</li>
               </ul>
             </details>
           </Panel>

@@ -59,20 +59,21 @@ begin
 
   -- Cinco victorias el mismo día contra la misma persona: cuentan tres.
   for n in 1..5 loop perform pg_temp.gana(1, 2, '2027-01-10 12:00'::timestamp + n * interval '1 minute'); end loop;
-  if pg_temp.puntos(1, '2027-01-01') <> 15 then raise exception 'tope por rival: %', pg_temp.puntos(1, '2027-01-01'); end if;
+  if pg_temp.puntos(1, '2027-01-01') <> 3 then raise exception 'tope por rival: %', pg_temp.puntos(1, '2027-01-01'); end if;
   -- Otro rival el mismo día y el mismo rival otro día vuelven a sumar.
   perform pg_temp.gana(1, 3, '2027-01-10 13:00');
   perform pg_temp.gana(1, 2, '2027-01-11 13:00', 'revancha');
-  if pg_temp.puntos(1, '2027-01-01') <> 25 then raise exception 'otro rival u otro día no sumó'; end if;
-  -- Computadora e invitados comparten un tope de tres por día.
+  if pg_temp.puntos(1, '2027-01-01') <> 5 then raise exception 'otro rival u otro día no sumó'; end if;
+  -- Suma lo mismo sea quien sea el rival, con un tope de cinco por día.
   perform pg_temp.gana(1, 21, '2027-01-12 10:00', 'bot');
+  if pg_temp.puntos(1, '2027-01-01') <> 6 then raise exception 'bot'; end if;
   perform pg_temp.gana(1, 20, '2027-01-12 11:00');
-  perform pg_temp.gana(1, 21, '2027-01-12 12:00', 'bot');
-  perform pg_temp.gana(1, 20, '2027-01-12 13:00');
-  if pg_temp.puntos(1, '2027-01-01') <> 28 then raise exception 'tope de computadora e invitados: %', pg_temp.puntos(1, '2027-01-01'); end if;
+  if pg_temp.puntos(1, '2027-01-01') <> 7 then raise exception 'invitado'; end if;
+  for n in 4..8 loop perform pg_temp.gana(1, n, '2027-01-12 12:00'::timestamp + n * interval '1 minute'); end loop;
+  if pg_temp.puntos(1, '2027-01-01') <> 10 then raise exception 'tope diario: %', pg_temp.puntos(1, '2027-01-01'); end if;
   -- Historia no suma.
   perform pg_temp.gana(1, 21, '2027-01-13 10:00', 'historia');
-  if pg_temp.puntos(1, '2027-01-01') <> 28 then raise exception 'Historia sumó'; end if;
+  if pg_temp.puntos(1, '2027-01-01') <> 10 then raise exception 'Historia sumó'; end if;
   -- Perder no resta ni alcanza para entrar a la tabla.
   if exists (select 1 from public._season_table('2027-01-01') where profile_id = pg_temp.j(2)) then
     raise exception 'entró alguien sin puntos'; end if;
@@ -80,14 +81,16 @@ begin
   -- Fin de mes a las 23:59 argentinas es enero; un minuto después, febrero.
   perform pg_temp.gana(3, 4, '2027-01-31 23:59');
   perform pg_temp.gana(3, 4, '2027-02-01 00:00');
-  if pg_temp.puntos(3, '2027-01-01') <> 5 or pg_temp.puntos(3, '2027-02-01') <> 5 then raise exception 'corte de mes'; end if;
+  if pg_temp.puntos(3, '2027-01-01') <> 1 or pg_temp.puntos(3, '2027-02-01') <> 1 then raise exception 'corte de mes'; end if;
 
   -- Doce con puntos: los premios llegan al décimo.
-  perform pg_temp.gana(2, 21, '2027-01-20 10:00', 'bot');
   for n in 4..12 loop
     perform pg_temp.gana(n, 2, '2027-01-20 11:00'::timestamp + n * interval '1 minute');
     perform pg_temp.gana(n, 3, '2027-01-21 11:00'::timestamp + n * interval '1 minute');
   end loop;
+
+  -- 2 y 3 empatan en un punto: 2 llegó después, así que queda último.
+  perform pg_temp.gana(2, 21, '2027-01-31 23:59:30', 'bot');
 
   v := public._season_view(pg_temp.j(2), '2027-01-01');
   if (v->>'number')::int <> 1 or v->'players'->0->>'id' <> pg_temp.j(1)::text
@@ -117,7 +120,7 @@ begin
   -- Una partida que apareciera después no cambia lo cerrado, ni premia dos veces.
   perform pg_temp.gana(12, 5, '2027-01-25 10:00');
   perform public._close_season('2027-01-01');
-  if (select points from public.season_results where profile_id = pg_temp.j(12)) <> 10
+  if (select points from public.season_results where profile_id = pg_temp.j(12)) <> 2
      or (select count(*) from public.season_results) <> 12 then raise exception 'el cierre no quedó congelado'; end if;
 
   if (select array_agg(frame_slug) from public.profile_frames where profile_id = pg_temp.j(1)) <> array['temporada_campeon']

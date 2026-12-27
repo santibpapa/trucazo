@@ -414,8 +414,8 @@ que avance, complete y cobre una misión.
 
 El dueño aprobó «un ranking que arranca de cero cada mes, con un premio para los mejores». Es más simple que el Plan 2: sin Elo, ubicación, divisiones ni tabla de amigos.
 
-- **Puntos:** ganarle a una persona registrada, 5; a la computadora o a un invitado, 1. Por día suman hasta 3 victorias contra la misma persona y hasta 3 entre computadora e invitados. Perder no resta. Historia y parejas no cuentan.
-- **Por qué cuenta la computadora:** en noviembre 1.883 de las partidas 1v1 registradas fueron contra bots y 559 participaciones contra personas. Sin contarlas, la mitad de los jugadores quedaba afuera; sin tope, ganaba quien más bots enfrentaba (283 victorias en un mes). Los valores se ensayaron con una consulta de sólo lectura sobre septiembre a diciembre.
+- **Puntos:** cada victoria 1 contra 1 online suma 1, sea quien sea el rival (decisión del dueño, 27/12: ni los puntos ni los textos distinguen rivales). Por día suman hasta 5 victorias y hasta 3 contra el mismo rival. Perder no resta; un empate lo gana quien llegó antes. Historia y parejas no cuentan.
+- **Por qué esos topes:** con las partidas reales de noviembre, quien ganó 283 en 15 días suma 50 y quien jugó los 30 días suma 126. Premia volver, no acumular. Ensayado con una consulta de sólo lectura sobre septiembre a diciembre.
 - **Premios:** marco Campeón al 1.º, marco Podio al 2.º y 3.º, medalla al top 10. Son `frames.exclusive`: no se venden y la Tienda sólo se los muestra a quien los ganó. Sin monedas.
 - **No se guardan puntos:** se calculan de `objective_game_events`. No se tocó el final de la partida.
 - **Cierre:** el cron `trucazo-cierre-temporada` corre a las 00:05 de Argentina; congela la tabla en `season_results` y entrega los premios una sola vez.
