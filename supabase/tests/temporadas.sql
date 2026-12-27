@@ -69,39 +69,59 @@ begin
   update public.season_points set points = 0;
   perform pg_temp.gana(2, 9, '2027-01-09 12:00');
   for n in 1..7 loop perform pg_temp.gana(1, 2, '2027-01-10 12:00'::timestamp + n * interval '1 minute'); end loop;
-  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 100, 'tope por rival');
+  -- Tres victorias de Baraja a Baraja (60) y dos ya en Envido contra Baraja (16 cada una).
+  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 92, 'tope por rival');
   perform pg_temp.es(pg_temp.puntos(2, '2027-01-01'), 0, 'perder resta y no baja de cero');
   perform pg_temp.es(pg_temp.racha(1), 7, 'la racha no tiene tope');
   perform pg_temp.es(pg_temp.racha(2), 0, 'perder corta la racha');
-  -- Suma lo mismo sea quien sea el rival, y otro día el mismo rival vuelve a contar.
+  -- Mismo rango, mismos puntos, sea quien sea el rival; otro día el mismo rival vuelve a contar.
   perform pg_temp.gana(1, 21, '2027-01-10 14:00');
   perform pg_temp.gana(1, 20, '2027-01-10 15:00');
   perform pg_temp.gana(1, 2, '2027-01-11 13:00');
-  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 160, 'mismo valor para todos los rivales');
-  -- Perder resta según el rango: 10 en Envido, 15 en Truco.
+  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 140, 'mismo valor para todos los rivales');
+  -- La diferencia de rango, en los dos sentidos. El rival es 21, 6 o 7: no cambia nada.
+  declare c record; v_rival integer;
+  begin
+    foreach v_rival in array array[21, 6, 7] loop
+      for c in select * from (values
+        (0, 1000, 36, -26), (1000, 1000, 20, -14), (1000, 0, 4, 0), (100, 250, 24, -17),
+        (450, 250, 16, -11), (250, 1000, 28, -20), (1000, 60, 8, -5)
+      ) x(gana, pierde, suma, resta) loop
+        insert into public.season_points (season_month, profile_id, points)
+        values ('2027-01-01', pg_temp.j(8), c.gana), ('2027-01-01', pg_temp.j(v_rival), c.pierde)
+        on conflict (season_month, profile_id) do update set points = excluded.points;
+        delete from public.season_games where profile_id in (pg_temp.j(8), pg_temp.j(v_rival));
+        perform pg_temp.gana(8, v_rival, '2027-01-20 12:00');
+        perform pg_temp.es(pg_temp.puntos(8, '2027-01-01') - c.gana, c.suma, format('ganar con %s contra %s', c.gana, c.pierde));
+        perform pg_temp.es(pg_temp.puntos(v_rival, '2027-01-01') - c.pierde, c.resta, format('perder con %s contra %s', c.pierde, c.gana));
+      end loop;
+    end loop;
+    update public.season_points set points = 0 where profile_id in (pg_temp.j(6), pg_temp.j(7), pg_temp.j(8), pg_temp.j(21));
+  end;
+  -- De acá en adelante los rivales están en Baraja.
   perform pg_temp.gana(21, 1, '2027-01-12 10:00');
-  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 150, 'pérdida en Envido');
+  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 123, 'perder contra alguien más bajo');
   for n in 3..5 loop perform pg_temp.gana(1, n, '2027-01-12 11:00'::timestamp + n * interval '1 minute'); end loop;
   perform pg_temp.gana(6, 1, '2027-01-12 12:00');
-  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 195, 'pérdida en Truco');
+  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 154, 'ganar y perder contra rivales más bajos');
   -- Irse contra un bot anula la partida, pero cuenta como perder. El bot no pierde.
   n := pg_temp.puntos(21, '2027-01-01');
   perform pg_temp.gana(1, 3, '2027-01-13 09:00');
   perform pg_temp.gana(1, 21, '2027-01-13 10:00', 'anulada');
-  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 200, 'abandonar');
+  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 153, 'abandonar');
   perform pg_temp.es(pg_temp.racha(1), 0, 'abandonar corta la racha');
   perform pg_temp.es(pg_temp.puntos(21, '2027-01-01'), n, 'el bot no abandona');
   -- Irse antes de la primera carta: el que se fue pierde y el otro no suma.
   perform pg_temp.gana(6, 1, '2027-01-13 11:00', 'sin_jugar');
-  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 185, 'irse antes de jugar');
-  perform pg_temp.es(pg_temp.puntos(6, '2027-01-01'), 20, 'ganar sin jugar no suma');
+  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 136, 'irse antes de jugar');
+  perform pg_temp.es(pg_temp.puntos(6, '2027-01-01'), 24, 'ganar sin jugar no suma');
   -- Historia no cuenta, y un invitado no tiene puntos.
   perform pg_temp.gana(1, 21, '2027-01-13 12:00', 'historia');
-  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 185, 'Historia');
+  perform pg_temp.es(pg_temp.puntos(1, '2027-01-01'), 136, 'Historia');
   if exists (select 1 from public.season_points where profile_id = pg_temp.j(20)) then raise exception 'invitado con puntos'; end if;
   -- Los invitados cuentan como un solo rival.
   for n in 1..6 loop perform pg_temp.gana(12, 20, '2027-01-14 12:00'::timestamp + n * interval '1 minute'); end loop;
-  perform pg_temp.es(pg_temp.puntos(12, '2027-01-01'), 100, 'tope con invitados');
+  perform pg_temp.es(pg_temp.puntos(12, '2027-01-01'), 92, 'tope con invitados');
 
   -- Fin de mes a las 23:59 argentinas es enero; un minuto después, febrero.
   perform pg_temp.gana(11, 4, '2027-01-31 23:59');

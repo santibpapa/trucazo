@@ -177,9 +177,31 @@ declare
   v_won boolean;
   v_delta integer;
   v_points integer;
+  v_diff integer;
+  -- Rango de cada uno ANTES de esta partida. Un invitado cuenta como Baraja.
+  v_tier1 integer;
+  v_tier2 integer;
 begin
   if p_game.campaign_rival_id is not null then return; end if;
   if p_game.winner_id is null and not v_started then return; end if;
+
+  -- Primero se crean y traban las dos filas: así el rango del rival es el de antes
+  -- de esta partida, y no el que le quedó recién.
+  if public._season_number(v_month) >= 1 then
+    insert into public.season_points (season_month, profile_id)
+    select v_month, p.id from public.profiles p
+      join auth.users u on u.id = p.id and not coalesce(u.is_anonymous, false)
+     where p.id in (p_game.player1_id, p_game.player2_id) order by p.id
+    on conflict do nothing;
+    perform 1 from public.season_points s
+     where s.season_month = v_month and s.profile_id in (p_game.player1_id, p_game.player2_id)
+     order by s.profile_id for update;
+  end if;
+  select public._season_tier(coalesce(max(s.points) filter (where s.profile_id = p_game.player1_id), 0)),
+         public._season_tier(coalesce(max(s.points) filter (where s.profile_id = p_game.player2_id), 0))
+    into v_tier1, v_tier2
+    from public.season_points s
+   where s.season_month = v_month and s.profile_id in (p_game.player1_id, p_game.player2_id);
 
   -- Siempre en el mismo orden, para que dos partidas simultáneas no se traben.
   foreach v_uid in array array[least(p_game.player1_id, p_game.player2_id), greatest(p_game.player1_id, p_game.player2_id)] loop
@@ -202,16 +224,17 @@ begin
 
     if public._season_number(v_month) < 1 then continue; end if;
 
-    insert into public.season_points (season_month, profile_id) values (v_month, v_uid) on conflict do nothing;
     select s.points into v_points from public.season_points s
-     where s.season_month = v_month and s.profile_id = v_uid for update;
+     where s.season_month = v_month and s.profile_id = v_uid;
+    -- Rangos que el rival está por encima (o por debajo, en negativo): de -4 a 4.
+    v_diff := case when v_uid = p_game.player1_id then v_tier2 - v_tier1 else v_tier1 - v_tier2 end;
 
     v_delta := case
       when (select count(*) from public.season_games g
              where g.profile_id = v_uid and g.local_date = v_day
                and g.opponent_id is not distinct from v_opponent) > 5 then 0
-      when v_won then 20
-      else -least(v_points, 5 * public._season_tier(v_points)) end;
+      when v_won then 20 + 4 * v_diff
+      else -least(v_points, 14 - 3 * v_diff) end;
 
     update public.season_points s
        set points = s.points + v_delta, played = s.played + 1, won = s.won + v_won::integer,

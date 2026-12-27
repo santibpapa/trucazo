@@ -1,22 +1,25 @@
 // Temporadas y pase: lo que devuelven las RPC. Los puntos, los rangos y los
 // premios los decide el servidor (migraciones 20261227120000 y 20261227130000).
-// TIERS espeja _season_tier y la pérdida de _record_season_game: si cambiás
-// una, cambiá la otra.
+// TIERS espeja _season_tier, y WIN y LOSS la cuenta de _record_season_game: si
+// cambiás una, cambiá la otra.
 
 export interface Tier {
   name: string
   from: number
-  loss: number
   color: string
 }
 
 export const TIERS: Tier[] = [
-  { name: 'Baraja', from: 0, loss: 5, color: '#b9a99a' },
-  { name: 'Envido', from: 60, loss: 10, color: '#d99a5b' },
-  { name: 'Truco', from: 200, loss: 15, color: '#c3ccd8' },
-  { name: 'Retruco', from: 400, loss: 20, color: '#E8CF84' },
-  { name: 'Vale Cuatro', from: 700, loss: 25, color: '#ff8a5c' },
+  { name: 'Baraja', from: 0, color: '#b9a99a' },
+  { name: 'Envido', from: 60, color: '#d99a5b' },
+  { name: 'Truco', from: 200, color: '#c3ccd8' },
+  { name: 'Retruco', from: 400, color: '#E8CF84' },
+  { name: 'Vale Cuatro', from: 700, color: '#ff8a5c' },
 ]
+
+/** Puntos contra un rival del mismo rango y lo que cambian por cada rango de diferencia. */
+export const WIN = { base: 20, step: 4 }
+export const LOSS = { base: 14, step: 3 }
 
 export interface SeasonPlayer {
   id: string

@@ -1,7 +1,14 @@
 import { Avatar, Panel } from '@/components/ui'
 import TierBadge from '@/components/TierBadge'
-import { seasonTimeLeft, TIERS, type SeasonPlayer, type SeasonRankingData } from '@/lib/season'
+import { LOSS, seasonTimeLeft, TIERS, WIN, type SeasonPlayer, type SeasonRankingData } from '@/lib/season'
 import RankBadge from './RankBadge'
+
+// Rangos de diferencia con el rival: los dos extremos y el empate.
+const EXAMPLES = [
+  { rival: 'Mucho más alto que vos', diff: 4 },
+  { rival: 'De tu mismo rango', diff: 0 },
+  { rival: 'Mucho más bajo que vos', diff: -4 },
+]
 
 const PRIZES = [
   { place: '1.º', frame: 'temporada_campeon', name: 'Marco Campeón' },
@@ -37,16 +44,34 @@ export default function SeasonRanking({ season, owner }: { season: SeasonRanking
         <details className="border-t border-line pt-3 text-sm text-muted">
           <summary className="cursor-pointer font-semibold text-cream">Puntos y rangos</summary>
           <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
-            <li>Ganar un 1 contra 1 online suma 20 puntos.</li>
-            <li>Perder resta, y resta más cuanto más alto es tu rango. Irte de la partida cuenta como perder.</li>
+            <li>En los 1 contra 1 online, ganar suma y perder resta. Cuánto depende del rango de tu rival.</li>
+            <li>Irte de la partida cuenta como perder.</li>
             <li>Contra el mismo rival cuentan las primeras 5 partidas del día. Los invitados cuentan como un solo rival.</li>
             <li>Si hay empate, va primero quien llegó antes. Historia y parejas no cuentan.</li>
           </ul>
+          <table className="mt-3 w-full text-xs tabular">
+            <thead>
+              <tr className="text-subtle">
+                <th className="pb-1 text-left font-semibold">Tu rival</th>
+                <th className="pb-1 text-right font-semibold">Si ganás</th>
+                <th className="pb-1 text-right font-semibold">Si perdés</th>
+              </tr>
+            </thead>
+            <tbody>
+              {EXAMPLES.map(({ rival, diff }) => (
+                <tr key={rival}>
+                  <td className="py-0.5">{rival}</td>
+                  <td className="py-0.5 text-right font-semibold text-gold">+{WIN.base + WIN.step * diff}</td>
+                  <td className="py-0.5 text-right font-semibold text-cream">−{LOSS.base - LOSS.step * diff}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           <ul className="mt-3 flex flex-col gap-1.5">
             {TIERS.map((tier, i) => (
               <li key={tier.name} className="flex items-center justify-between gap-3">
                 <TierBadge tier={i + 1} />
-                <span className="text-xs tabular">Desde {tier.from} · perder resta {tier.loss}</span>
+                <span className="text-xs tabular">Desde {tier.from} puntos</span>
               </li>
             ))}
           </ul>
