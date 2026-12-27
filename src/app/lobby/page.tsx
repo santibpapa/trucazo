@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import LobbyClient from './LobbyClient'
 import type { ObjectivesData } from '@/lib/objectives'
+import type { MySeason } from '@/lib/season'
 import type { Profile } from '@/lib/types'
 import { tournamentModeEnabled } from '@/lib/tournaments'
 
@@ -32,7 +33,7 @@ export default async function LobbyPage() {
     }
   }
 
-  // Estas cuatro no dependen del perfil: sólo de quién sos, que ya sabemos. Se
+  // Estas no dependen del perfil: sólo de quién sos, que ya sabemos. Se
   // largan acá, mientras se lee el perfil, y se esperan más abajo. Antes
   // arrancaban recién cuando el perfil había terminado de leerse: una ida y
   // vuelta a la base de puro tiempo perdido, con la pantalla en blanco.
@@ -64,6 +65,10 @@ export default async function LobbyPage() {
     tournamentModeEnabled && !user.is_anonymous
       ? supabase.rpc('tournament_ready_match')
       : Promise.resolve({ data: false, error: null }),
+    // Igual que los objetivos: si la migración aún no se aplicó, el renglón no aparece.
+    user.is_anonymous
+      ? Promise.resolve({ data: null, error: null })
+      : supabase.rpc('get_my_season'),
   ])
 
   const { perfil, sinRespuesta } = await leerPerfil()
@@ -84,7 +89,7 @@ export default async function LobbyPage() {
     profile = (await leerPerfil()).perfil
   }
 
-  const [{ data: tables }, { data: activeGame }, { data: myMedal }, { data: objectives }, { data: readyMatch }] =
+  const [{ data: tables }, { data: activeGame }, { data: myMedal }, { data: objectives }, { data: readyMatch }, { data: mySeason }] =
     await datosDelLobby
 
   // Si aun así no hay perfil, mostramos algo claro en vez de romper la pantalla.
@@ -109,6 +114,7 @@ export default async function LobbyPage() {
       isGuest={user.is_anonymous === true}
       initialObjectives={(objectives as ObjectivesData | null) ?? null}
       initialReadyMatch={readyMatch === true}
+      mySeason={(mySeason as MySeason | null) ?? null}
     />
   )
 }

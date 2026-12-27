@@ -17,6 +17,7 @@ import { useCommunity } from '@/lib/useCommunity'
 import ObjectivesFloatingButton from '@/components/objectives/ObjectivesFloatingButton'
 import TournamentLobbyAccess from '@/components/tournaments/TournamentLobbyAccess'
 import type { ObjectivesData } from '@/lib/objectives'
+import { seasonTimeLeft, type MySeason } from '@/lib/season'
 import { teamModeEnabled, type TeamSnapshot } from '@/lib/team-game'
 import { tournamentModeEnabled } from '@/lib/tournaments'
 import TeamTables from '@/components/game/TeamTables'
@@ -36,6 +37,7 @@ interface Props {
   isGuest: boolean
   initialObjectives: ObjectivesData | null
   initialReadyMatch: boolean
+  mySeason?: MySeason | null
   onLogout?: () => Promise<void>
   onPlayUnavailable?: () => void
   onTeamPlayUnavailable?: () => void
@@ -56,6 +58,7 @@ export default function LobbyClient({
   isGuest,
   initialObjectives,
   initialReadyMatch,
+  mySeason,
   onLogout,
   onPlayUnavailable,
   onTeamPlayUnavailable,
@@ -587,6 +590,22 @@ export default function LobbyClient({
               {JUGAR_YA_APUESTA} monedas · a {JUGAR_YA_PUNTOS}
             </span>
           </Button>
+
+          {mySeason && (
+            <Link
+              href="/ranking"
+              prefetch={false}
+              className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-2 text-sm hover:border-gold/60"
+            >
+              <span className="min-w-0">
+                <span className="font-semibold text-cream">Temporada {mySeason.number}</span>
+                <span className="block text-xs text-subtle" suppressHydrationWarning>{seasonTimeLeft(mySeason.ends_at)}</span>
+              </span>
+              <span className="shrink-0 font-semibold text-gold tabular">
+                {mySeason.rank ? `Puesto ${mySeason.rank} · ${mySeason.points} pts` : 'Ganá y sumá puntos'} ›
+              </span>
+            </Link>
+          )}
 
           {/* Lista de mesas */}
           <section className="flex flex-col gap-3">

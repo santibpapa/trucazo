@@ -1,23 +1,26 @@
 # Producto — misiones y propuestas futuras
 
-[Volver al README](../README.md) · Documento principal de planes de producto. Estado revisado el **07/11/2026**. Mover una propuesta acá no autoriza ni inicia su implementación.
+[Volver al README](../README.md) · Documento principal de planes de producto. Estado revisado el **27/12/2026**. Mover una propuesta acá no autoriza ni inicia su implementación.
 
 ## Estado actual
 
-Foto al **07/11/2026**. Se reescribe entera cuando algo cambia.
+Foto al **27/12/2026**. Se reescribe entera cuando algo cambia.
 
 - **Ciclo de retorno (misiones y desafíos):** implementado; sus funciones SQL están en producción (comprobado el 07/11). Registro de publicación en [Operación](operacion.md#ciclo-despliegue).
-- **Temporadas competitivas, cierre de partida, rivalidades/desafíos y grupos:** especificaciones, sin implementar. Figurar acá no las convierte en funciones entregadas.
+- **Temporadas:** ranking mensual con premios, construido el 27/12 y **sin publicar**: falta integrar el PR y que el dueño corra `20261227120000_temporadas.sql`. La Temporada 1 es enero de 2027. [Reglas y decisiones](#temporadas-entrega).
+- **Pase de batalla (gratis y premium):** idea del dueño del 27/12; en definición, sin construir.
+- **Cierre de partida, rivalidades/desafíos y grupos:** especificaciones, sin implementar. Figurar acá no las convierte en funciones entregadas.
 - Estas propuestas no amplían el plan de [Android](android.md#android-etapas-finales), hoy en pausa.
 
 ## Próximo paso y cómo retomar
 
-Ninguno en curso. Si el dueño pide ejecutar uno de estos planes, leer su alcance, comprobar qué existe realmente y registrar acá decisiones y aceptación.
+Publicar las temporadas y definir con el dueño el pase de batalla. Si el dueño pide ejecutar uno de estos planes, leer su alcance, comprobar qué existe realmente y registrar acá decisiones y aceptación.
 
 ## Guía de lectura
 
 - [Plan 1: ciclo de retorno](#plan-ciclo) — especificación de la implementación registrada.
-- [Plan 2: temporadas competitivas](#plan-temporadas) — propuesta.
+- [Temporadas: lo que se construyó](#temporadas-entrega).
+- [Plan 2: temporadas competitivas](#plan-temporadas) — propuesta original, más grande que lo construido.
 - [Plan 3: cierre de partida](#plan-postpartido) — propuesta.
 - [Plan 4: rivalidades y desafíos](#plan-rivalidades) — propuesta.
 - [Plan 5: grupos](#plan-grupos) — propuesta.
@@ -405,11 +408,25 @@ que avance, complete y cobre una misión.
 
 </details>
 
+<a id="temporadas-entrega"></a>
+
+### Temporadas: lo que se construyó (27/12/2026)
+
+El dueño aprobó «un ranking que arranca de cero cada mes, con un premio para los mejores». Es más simple que el Plan 2: sin Elo, ubicación, divisiones ni tabla de amigos.
+
+- **Puntos:** ganarle a una persona registrada, 5; a la computadora o a un invitado, 1. Por día suman hasta 3 victorias contra la misma persona y hasta 3 entre computadora e invitados. Perder no resta. Historia y parejas no cuentan.
+- **Por qué cuenta la computadora:** en noviembre 1.883 de las partidas 1v1 registradas fueron contra bots y 559 participaciones contra personas. Sin contarlas, la mitad de los jugadores quedaba afuera; sin tope, ganaba quien más bots enfrentaba (283 victorias en un mes). Los valores se ensayaron con una consulta de sólo lectura sobre septiembre a diciembre.
+- **Premios:** marco Campeón al 1.º, marco Podio al 2.º y 3.º, medalla al top 10. Son `frames.exclusive`: no se venden y la Tienda sólo se los muestra a quien los ganó. Sin monedas.
+- **No se guardan puntos:** se calculan de `objective_game_events`. No se tocó el final de la partida.
+- **Cierre:** el cron `trucazo-cierre-temporada` corre a las 00:05 de Argentina; congela la tabla en `season_results` y entrega los premios una sola vez.
+- **Numeración:** sale del calendario (`_season_number`, enero de 2027 = 1). Antes de esa fecha, o sin la migración aplicada, el ranking se ve como siempre.
+- **Comprobado:** `supabase/tests/temporadas.sql` sobre una base local; pantallas en 390 y 320 px con datos de mentira. En producción, nada todavía.
+
 <a id="plan-temporadas"></a>
 
 ### Plan 2: temporadas competitivas
 
-Especificación pendiente.
+Especificación original. Lo construido es una versión más simple: [Temporadas](#temporadas-entrega).
 
 Procedencia anterior: `docs/planes-retencion/02-temporadas-competitivas.txt`. El contenido se mantiene en este documento temático.
 

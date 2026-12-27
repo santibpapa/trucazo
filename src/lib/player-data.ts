@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { SeasonRankingData } from './season'
 import type { Accessory, Frame, GameHistory, Profile, Salon } from './types'
 
 // Las mismas consultas para web y app; RLS y las RPC conservan la autoridad.
@@ -22,11 +23,13 @@ export interface RankedPlayer {
 }
 
 export async function loadRanking(client: SupabaseClient, owner: string) {
-  const [top, mine] = await Promise.all([
+  const [top, mine, season] = await Promise.all([
     client.from('profiles').select('id,username,avatar_url,active_frame,games_won,games_played')
       .eq('is_bot', false).gt('games_won', 0).order('games_won', { ascending: false })
       .order('games_played', { ascending: true }).order('id', { ascending: true }).limit(50),
     client.from('profiles').select('id,username,avatar_url,active_frame,games_won,games_played').eq('id', owner).single(),
+    // Si falla o la migración no está aplicada, queda el ranking histórico solo.
+    client.rpc('get_season_ranking'),
   ])
   if (top.error || mine.error) throw top.error || mine.error
   const players = (top.data ?? []) as RankedPlayer[], myRow = mine.data as RankedPlayer
@@ -41,7 +44,8 @@ export async function loadRanking(client: SupabaseClient, owner: string) {
   ])
   if (medals.error || ahead.error) throw medals.error || ahead.error
   return { players, myRow, myIndex, myRank: myIndex >= 0 ? myIndex + 1 : myRow.games_won > 0 ? (ahead.count ?? 0) + 1 : null,
-    medals: (medals.data ?? []) as { id: string; medal: string }[] }
+    medals: (medals.data ?? []) as { id: string; medal: string }[],
+    season: (season.data ?? null) as SeasonRankingData | null }
 }
 
 export async function loadShop(client: SupabaseClient, owner: string) {
