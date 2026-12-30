@@ -49,5 +49,5 @@ La partida de punta a punta, con cuentas y base reales pero vacías, corre sólo
 - Nunca contra producción. Para mirar algo en producción, sólo consultas de lectura.
 - Un arreglo lleva una prueba que falle sin él. Comprobá que falla antes de darla por buena.
 - Si una prueba falla y no tiene que ver con tu cambio, no la repitas hasta que pase: buscá la causa. Los repartos son al azar, así que una prueba SQL que juega cartas puede fallar una vez cada tanto; repetila muchas veces para verlo.
-- La base de prueba no es idéntica a producción. Diferencia conocida en [docs/seguridad.md](../../../docs/seguridad.md#base-de-prueba).
+- La base de prueba puede diferir de producción. Un caso y cómo compararlas, en [docs/seguridad.md](../../../docs/seguridad.md#base-de-prueba).
 - Al terminar, decí qué corriste, qué pasó y qué quedó sin comprobar.

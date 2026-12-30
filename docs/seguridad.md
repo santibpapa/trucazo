@@ -45,9 +45,11 @@ Hoy no hay cobros. Antes de vender el pase hay que sumar acá qué se protege de
 
 <a id="base-de-prueba"></a>
 
-## La base de prueba no es idéntica a producción
+## La base de prueba y la de producción
 
-`scripts/rebuild-db.sh` corre las migraciones por orden alfabético y dos del 20/06/2026 quedan al revés de como se aplicaron: `lock_down` cierra la escritura de `game_hands` y `ocultar_cartas`, que corre después, la vuelve a abrir («actualizar mi mano»). **En producción está cerrada** (leído el 30/12/2026: `game_hands` sólo tiene «ver mi mano»). Si alguna vez se reconstruye la base de verdad con ese script, hay que quitar esa política antes de abrir el sitio.
+`scripts/rebuild-db.sh` corre las migraciones por orden alfabético, que no siempre es el orden en que se aplicaron. Así, hasta el 30/12/2026, toda base armada desde cero dejaba que un jugador cambiara sus propias cartas: `20260620_lock_down.sql` cerraba esa escritura y `20260620_ocultar_cartas.sql`, que corre después, la volvía a abrir. En producción estaba cerrada. Lo cierra `20261230120000_cerrar_escritura_manos.sql` y lo vigila `seguridad_pr1.sql`.
+
+Al revisar permisos no alcanza con mirar la base de prueba: compararla con `pg_policies` de producción, con una consulta de sólo lectura.
 
 ## Qué no hace falta marcar en una revisión
 
