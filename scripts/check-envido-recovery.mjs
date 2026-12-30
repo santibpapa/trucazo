@@ -45,7 +45,7 @@ function fixture(name, rpcResult = { data: null, error: null }, handFails = fals
     setMyEmote() {}, setActionError() {},
     console: { error() {} },
     rpcFailed: (_label, error) => { if (error) errors.push(error); return !!error },
-    refetchMyHand: async () => {
+    syncMyHand: async () => {
       if (handFails === 'pending') return new Promise(() => {})
       if (handFails) throw new Error('hand read failed')
     },

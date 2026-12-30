@@ -45,7 +45,7 @@ await build({
       window.__status=status=>{for(const c of channels)c.status?.(status)};
       const client={
         from:table=>query(table,()=>({data:table==='games'?window.__game:table==='game_hands'?{cards:window.__hand}:[],error:null})),
-        rpc:()=>query('rpc',()=>({data:null,error:null})),
+        rpc:name=>query('rpc',()=>window.__rpc?.[name]?.()??{data:null,error:null}),
         auth:{getSession:async()=>({data:{session:{user:{id:window.__user}}}})},
         channel(topic,options){const c={private:topic.startsWith('game:')&&options?.config?.private===true,handlers:[],on(type,filter,callback){this.handlers.push([type,filter,callback]);return this;},
           subscribe(callback){this.status=callback;channels.add(this);queueMicrotask(()=>callback?.('SUBSCRIBED'));return this;},send(){return Promise.resolve('ok');}};return c;},
@@ -85,12 +85,33 @@ try {
     await next({ played_cards: [...fixture.before.played_cards, { player_id: fixture.user, card: myCard, round: fixture.before.round_number }] })
     await page.clock.runFor(100)
   })
+  // Cerrar la mano no cambia mis cartas.
+  report.handClosed = await delta(async () => { await next({ awaiting_deal: true }); await page.clock.runFor(100) })
   const newHand = [{ value: 1, suit: 'basto' }, { value: 2, suit: 'basto' }, { value: 3, suit: 'basto' }]
   report.newDeal = await delta(async () => {
     await page.evaluate(hand => { window.__hand = hand }, newHand)
     await next({ hand_number: fixture.before.hand_number + 1, played_cards: [], round_number: 1 })
     await page.clock.runFor(100)
   })
+  // Jugar de verdad, tocando la carta: la respuesta del servidor alcanza. Si la
+  // rechaza, sí se relee, porque la carta ya había salido de la mano.
+  const play = async (alt, response) => {
+    await page.evaluate(([game, hand, user, response, at]) => {
+      window.__emit({ ...game, hand_number: game.hand_number + 1, round_number: 1, played_cards: [], awaiting_deal: false, current_turn: user,
+        envido_state: { value: 0, status: 'none', last_singer: null, chain: [] }, truco_state: { value: 1, status: 'none', last_singer: null }, updated_at: at })
+      window.__rpc = { play_card: () => {
+        if (response === 'error') return { data: null, error: { message: 'rechazada' } }
+        window.__game = { ...window.__game, current_turn: 'rival', played_cards: [{ player_id: user, card: hand[0], round: 1 }], updated_at: new Date(Date.parse(at) + 1).toISOString() }
+        return { data: window.__game, error: null }
+      } }
+    }, [fixture.before, newHand, fixture.user, response, new Date(stamp += 1000).toISOString()])
+    await page.clock.runFor(100)
+    return delta(async () => { await page.getByAltText(alt, { exact: true }).first().click(); await page.clock.runFor(1000) })
+  }
+  report.playRejected = await play('1B', 'error')
+  assert.ok(await page.getByAltText('1B', { exact: true }).count() >= 1, 'Una jugada rechazada devuelve la carta')
+  report.playAccepted = await play('1B', 'ok')
+  stamp += 1000
   // Un aviso que ya teníamos se ignora; uno al que le falta algo del medio relee la partida.
   report.staleNotice = await delta(async () => {
     await page.evaluate(([from, at]) => window.__raw({ from, d: { updated_at: at, player1_score: 99 } }), [fixture.before.updated_at, fixture.before.updated_at])
@@ -112,6 +133,9 @@ try {
     assert.equal(report.rivalMove.game_hands, 0, 'Una jugada del rival no cambia mis cartas')
     assert.equal(report.rivalMove.games, 0, 'El aviso con sólo lo que cambió alcanza: no relee la partida')
     assert.equal(report.ownCard.game_hands, 0, 'Jugar una carta propia no relee la mano')
+    assert.equal(report.handClosed.game_hands, 0, 'Cerrar la mano no relee las cartas')
+    assert.equal(report.playAccepted.game_hands, 0, 'Jugar tocando la carta no relee la mano')
+    assert.equal(report.playRejected.game_hands, 1, 'Una jugada rechazada relee la mano')
     assert.equal(report.newDeal.game_hands, 1, 'Un reparto nuevo relee la mano una vez')
     assert.deepEqual(report.staleNotice, { games: 0, game_hands: 0 }, 'Un aviso viejo no relee nada')
     assert.equal(await page.getByText('99', { exact: true }).count(), 0, 'Un aviso viejo no pisa el marcador')
