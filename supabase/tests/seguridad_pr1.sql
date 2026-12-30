@@ -1,7 +1,7 @@
 -- ============================================================
 -- TRUCAZO — Prueba de seguridad: los agujeros cerrados siguen cerrados
 --
--- QUÉ ES ESTO: un archivo que INTENTA hacer trampa de nueve maneras distintas.
+-- QUÉ ES ESTO: un archivo que INTENTA hacer trampa de once maneras distintas.
 -- Si alguna le sale, corta con un error bien grande. Si ninguna le sale, imprime
 -- "TODO CERRADO" al final.
 --
@@ -179,11 +179,23 @@ begin
   if n > 0 then fallas := array_append(fallas, 'VE LAS CARTAS DE OTROS'); end if;
   reset role;
 
+  -- 11) Cambiarse las cartas propias. Como en el 4, lo intenta un jugador de la
+  --     partida: a un tercero ya lo frena que la mano no es suya.
+  begin
+    perform set_config('request.jwt.claim.sub', juan::text, true);
+    set local role authenticated;
+    update game_hands set cards = cards where game_id = v_pub and player_id = juan;
+    get diagnostics n = row_count;
+    if n > 0 then fallas := array_append(fallas, 'un jugador puede cambiarse las cartas'); end if;
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+
   if array_length(fallas, 1) > 0 then
     raise exception E'HAY AGUJEROS ABIERTOS:\n  - %', array_to_string(fallas, E'\n  - ');
   end if;
 
-  raise notice 'Los 10 intentos de trampa fueron rechazados.';
+  raise notice 'Los 11 intentos de trampa fueron rechazados.';
 end $$;
 
 -- ------------------------------------------------------------

@@ -80,6 +80,8 @@ begin
   perform public.bot_join_table(t);
   g := public.start_game(t);
   for i in 1..6 loop
+    -- El reparto es al azar: si alguien gana las dos primeras rondas, la mano ya terminó.
+    exit when g.awaiting_deal;
     if g.current_turn = u and coalesce(g.envido_state->>'status', 'none') = 'none'
        and coalesce(g.truco_state->>'status', 'none') = 'none' then
       perform public.play_card(t, (select cards->0 from public.game_hands where game_id = t and player_id = u));

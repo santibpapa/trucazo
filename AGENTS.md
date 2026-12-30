@@ -76,7 +76,7 @@ Stack: Next.js 15 (App Router) + React + TypeScript + Tailwind + Supabase
 ## Documentación y continuidad
 
 - Leer primero `README.md`: presenta Trucazo y dice qué documento consultar según la tarea. Después leer el estado actual, el próximo paso y el último traspaso del tema; no cargar todos los manuales por rutina.
-- Documentos principales: `docs/android.md` (app, etapas y Play; **en pausa**), `docs/juego.md` (Historia, 1v1, parejas, bots, torneos y chat de mesa), `docs/backend.md` (base, seguridad, configuración y pruebas), `docs/diseno.md` (sistema visual y recursos), `docs/producto.md` (misiones y propuestas), `docs/operacion.md` (soporte, cuentas, correos, SEO e incidentes).
+- Documentos principales: `docs/android.md` (app, etapas y Play; **en pausa**), `docs/juego.md` (Historia, 1v1, parejas, bots, torneos y chat de mesa), `docs/backend.md` (base, seguridad, configuración y pruebas), `docs/diseno.md` (sistema visual y recursos), `docs/producto.md` (misiones y propuestas), `docs/operacion.md` (soporte, cuentas, correos, SEO e incidentes), `docs/seguridad.md` (qué se protege, de quién y qué mirar al revisar).
 - Cada dato tiene un lugar: actualizar decisiones, pruebas, pendientes y traspasos en el documento del tema y enlazar entre temas, sin duplicar capítulos. No crear un `.md` nuevo por sesión, propuesta o entrega.
 - **«Estado actual» es una foto:** se reescribe entera, con fecha, cuando algo cambia. Lo que deja de ser cierto pasa a un capítulo fechado o se borra; nunca dejar dos versiones que se contradigan. En el README, cada tema tiene una sola línea en «En qué estamos» y cada sesión cambia sólo la suya.
 - Anotar lo que no se ve en el código: reglas, trampas, decisiones del dueño y cómo se comprobó cada cosa (dónde y cuándo). La evidencia larga va en la descripción del PR. Antes de actuar sobre una nota vieja, comprobarla contra el código o con una consulta de sólo lectura.
@@ -119,6 +119,11 @@ El dueño del proyecto **no escribe código**: define el qué y el por qué, no 
   misma que la de Supabase. Si no coinciden, cada consulta del servidor cruza el
   continente: medido, con las funciones en Washington el HTML del lobby tardaba
   3 segundos en llegar; con las dos en São Paulo, 523 ms.
+
+## Comprobar y revisar
+- **Antes de dar un cambio por terminado,** seguir la guía `verify` (`.claude/skills/verify/SKILL.md`): qué pruebas correr según lo que se tocó y cómo mirar la mesa.
+- **Cambios delicados: revisión aparte antes de pedir el merge.** Son los que tocan `supabase/`, monedas, puntos o premios, cuentas y sesiones, permisos, datos personales, `src/app/api/` o cobros. Revisar la diferencia completa contra [docs/seguridad.md](docs/seguridad.md) (en Claude, `/code-review medium`), corregir lo que aparezca y anotar en la descripción del PR qué se revisó y qué se encontró. La revisión no aprueba ni mergea: eso lo decide el dueño.
+- **El repositorio es público:** una falla de seguridad sin resolver se le cuenta al dueño por privado, nunca en un PR, un issue o un documento.
 
 ## Web y app Android: un solo servidor, dos pantallas
 Guía completa y ejemplos: [Cómo llegan los cambios](docs/android.md#como-llegan-los-cambios).
