@@ -69,12 +69,13 @@ function ResultObjectives({ gameId, isGuest }: { gameId: string; isGuest: boolea
 
 const EMOTE_COOLDOWN_MS = 3000
 
-// Resume lo único que trae cartas nuevas: la mano en juego y el reparto. La
-// carta que juego no hace falta releerla: `myCards` ya la saca contra
-// `played_cards`. Sin `played_cards` legible devuelve null y se relee siempre.
+// Lo único que trae cartas nuevas es otro reparto, y cada reparto del servidor
+// sube `hand_number`. Cerrar la mano no cambia las cartas. La carta que juego
+// no hace falta releerla: `myCards` ya la saca contra `played_cards`. Sin
+// `played_cards` legible devuelve null y se relee siempre.
 function handKeyOf(g: Game): string | null {
   if (!Array.isArray(g.played_cards)) return null
-  return `${g.hand_number}:${g.awaiting_deal}`
+  return String(g.hand_number)
 }
 
 export default function GameClient({ game: initialGame, serverNow, currentUserId, isGuest = false, myHand: initialMyHand, campaignRivalSlug, salonSlug = 'clasico', myAvatarUrl, opponentAvatarUrl, myFrame, opponentFrame, myMedal, opponentMedal, myAccessory, opponentAccessory, opponentIsBot = false, tournamentId = null }: Props) {
@@ -504,7 +505,7 @@ export default function GameClient({ game: initialGame, serverNow, currentUserId
         .abortSignal(AbortSignal.timeout(8000))
       if (rpcFailed('advance_hand RPC:', error) || !data) return false
       applyServerGame(data as Game)
-      await refetchMyHand(handKeyOf(data as Game))
+      await syncMyHand(data as Game)
       return true
     } catch (error) {
       rpcFailed('advance_hand RPC:', error instanceof Error ? error : { message: 'No se pudo repartir. Reintentando…' })
@@ -768,8 +769,12 @@ export default function GameClient({ game: initialGame, serverNow, currentUserId
       setLoading(false)
       return
     }
-    if (data) applyServerGame(data as Game)
-    await refetchMyHand(data ? handKeyOf(data as Game) : undefined)
+    if (data) {
+      applyServerGame(data as Game)
+      await syncMyHand(data as Game) // sólo relee si el servidor repartió
+    } else {
+      await refetchMyHand()
+    }
     setLoading(false)
   }
 
@@ -827,7 +832,7 @@ export default function GameClient({ game: initialGame, serverNow, currentUserId
       if (rpcFailed('envido_say RPC:', error) || !data) return
       applyServerGame(data as Game)
       // La relectura de cartas no debe mantener bloqueados los controles.
-      void refetchMyHand().catch(error => { console.error('refetch envido hand:', error) })
+      void syncMyHand(data as Game).catch(error => { console.error('refetch envido hand:', error) })
     } catch (error) {
       rpcFailed('envidoSay RPC:', error instanceof Error ? error : { message: 'No se pudo completar la acción. Volvé a intentar.' })
     } finally {
@@ -850,8 +855,10 @@ export default function GameClient({ game: initialGame, serverNow, currentUserId
     setLoading(true)
     lastActionRef.current = Date.now()
     const { data, error } = await supabase.rpc('respond_truco', { p_game_id: game.id, p_accept: accept })
-    if (!rpcFailed('respond_truco RPC:', error) && data) applyServerGame(data as Game)
-    await refetchMyHand() // por si el rechazo repartió una mano nueva
+    if (!rpcFailed('respond_truco RPC:', error) && data) {
+      applyServerGame(data as Game)
+      await syncMyHand(data as Game) // por si el rechazo repartió una mano nueva
+    }
     setLoading(false)
   }
 

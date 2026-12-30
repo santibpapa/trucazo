@@ -69,7 +69,7 @@ function fixture(marker: string, overrides: Record<string, unknown> = {}) {
     return rpc(...args)
   }) as typeof client.rpc
   const js = ts.transpileModule(`${advanceBody()}\n${effectBody(marker)}`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText
-  const run = new Function('supabase', 'game', 'setGame', 'applyServerGame', 'refetchMyHand', 'rpcFailed', 'setSecondsLeft', 'timeoutFiredRef', 'serverClockRef', 'performance', 'Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'window', 'AbortSignal', js)
+  const run = new Function('supabase', 'game', 'setGame', 'applyServerGame', 'syncMyHand', 'rpcFailed', 'setSecondsLeft', 'timeoutFiredRef', 'serverClockRef', 'performance', 'Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'window', 'AbortSignal', js)
   const apply = (next: typeof state) => { state = next }
   const stop = run(client, state, apply, apply, async () => {}, (_label: string, error: unknown) => !!error, (left: number | null) => { seconds = left }, { current: null },
     { current: { serverNow: turnStart + Number(overrides.age ?? 0), startedAt: 0 } },
