@@ -1,30 +1,25 @@
 # Operación — soporte, cuentas, correos, publicación e incidentes
 
-[Volver al README](../README.md) · Documento principal de operación. Estado revisado el **24/11/2026**.
+[Volver al README](../README.md) · Documento principal de operación. Estado revisado el **27/12/2026**.
 
 ## Estado actual
 
-Foto al **24/11/2026** (tareas programadas y migraciones comprobadas en producción el 22/11; ver [Backend](backend.md#estado-actual)). Se reescribe entera cuando algo cambia; lo viejo pasa a su capítulo fechado.
+Foto al **27/12/2026** (comprobado ese día con consultas de sólo lectura a la base y pidiendo las páginas de la web). Se reescribe entera cuando algo cambia; lo viejo pasa a su capítulo fechado.
 
+- **⚠️ La web está caída desde el 09/12/2026, y sigue caída al 27/12 (18 días).** Vercel la pausó por agotar las 4 horas mensuales de procesador del plan gratuito, según el correo que recibió el dueño y que cita el [PR #209](https://github.com/santibpapa/trucazo/pull/209). Responde «Payment required» (`DEPLOYMENT_DISABLED`) y no hay partidas nuevas desde el 09/12 a las 16:44 de Argentina. El recorte de consumo del PR está listo y sin integrar ([incidente](#web-caida-2026-12-09)).
 - **Producción web = `master`.** Del 27 al 30/10 Vercel publicó desde la rama Android; el [PR #147](https://github.com/santibpapa/trucazo/pull/147) lo corrigió. No repetirlo.
-- **Plan gratuito de Supabase y Vercel:** el dueño decidió seguir en el plan gratuito. Lentitud corregida y publicada el 03/11 ([PR #157](https://github.com/santibpapa/trucazo/pull/157), [diagnóstico](#lentitud-2026-11-03)). Limpieza de Realtime e historial aplicada el 04/11; ese ciclo de datos (21/10 al 21/11) se excede igual. **El 11/11 Supabase avisó que se pasó la cuota y dio gracia hasta el 11/12/2026; el cartel del panel dice que restringe el proyecto desde el 10/12/2026 si sigue pasado de la cuota (captura del dueño, 24/11). Hay que tomar el 10/12 como fecha: desde ahí, con más de 5,5 GB de egress por ciclo pueden restringir el proyecto** ([cuotas](#cuotas-2026-11-04)). El emulador de pruebas explica la mitad del exceso. Para entrar en el límite se publicó el [aviso de partida reducido](#aviso-partida-reducido) el 11/11. **Medido el 15/11** (captura de Usage → Egress del dueño): Realtime bajó de ~70 a 115 MB por día (05 al 10/11) a ~20 a 30 MB, y el total quedó en ~115 a 180 MB por día, apenas debajo de los ~180 que permiten los 5,5 GB por ciclo. El ciclo 21/10 al 21/11 terminó arriba de lo incluido, como se esperaba. **Ciclo nuevo (21/11 al 21/12), medido el 24/11** con la captura del dueño: 21/11 ~106 MB, 22/11 ~126 MB, 23/11 ~173 MB (lunes, con un 50 % más de jugadores) y 24/11 ~60 MB a las 05:15 de Argentina. Todos los días debajo de ~180; a este ritmo el ciclo cerraría en unos 4 GB, debajo de los 5,5 ([medición](#egress-2026-11-24)). Ahora casi todo es base de datos y API: el próximo recorte posible es la relectura de la mano en cada jugada ([detalle](#aviso-partida-reducido)). Middleware angostado el 06/11 por el cupo de CPU de Vercel ([Backend](backend.md#cpu-vercel)).
+- **Plan gratuito de Supabase y Vercel** (decisión del dueño). Supabase avisó el 11/11 que el ciclo anterior se pasó de la cuota de egress y su panel decía que restringía el proyecto desde el 10/12 si seguía pasado. **Al 27/12 el proyecto de Supabase figura sano (`ACTIVE_HEALTHY`) y responde**; el egress del ciclo que cerró el 21/12 no se puede leer desde una sesión de Claude (la última medición, del 24/11, iba debajo del tope: [medición](#egress-2026-11-24)). Historia de cuotas y recortes en [cuotas](#cuotas-2026-11-04) y [aviso de partida reducido](#aviso-partida-reducido); middleware angostado el 06/11 por el cupo de CPU de Vercel ([Backend](backend.md#cpu-vercel)).
 - **AdSense rechazado** por «contenido de poco valor» (04/11). Guías nuevas publicadas para volver a pedir la revisión; detalle en [Juego](juego.md#adsense-rechazo-poco-valor).
-- **SEO:** auditoría del 11/11 con el método claude-seo: la parte técnica está bien; faltaban contenido en las páginas cortas y una firma con nombre ([auditoría](#seo-auditoria-2026-11-11)). Todo publicado el 11/11: [portada nueva](#portada-2026-11-11) (PR #182), [páginas cortas ampliadas](#paginas-cortas-2026-11-11) (PR #183) y [títulos más cortos y firma](#titulos-firma-2026-11-11) (PR #185). El dueño pidió la indexación de las nueve páginas cambiadas ese día; el informe del 01/12 dirá si «Cómo se juega» consigue más clics. El 16/11 se limpió la primera pantalla de la portada (mismo título, bajada más corta y los accesos en una tarjeta; [detalle](#portada-limpia-2026-11-16), PR #191). Revisión anterior: [03/11](#seo-2026-11-03).
-- **Reseñas:** un agente programado las revisa lunes, miércoles y viernes; el estado está en el [tablero #118](https://github.com/santibpapa/trucazo/issues/118) ([cómo funciona](#seguimiento-resenas)). Desde el 12/11 el dueño las ve todas en el panel, **Admin → Reseñas** (`/admin/resenas`), con nombre, email y datos de quien la dejó ([detalle](#panel-resenas)).
-- **Panel de admin lento (15/11):** la lista de personas venía entera (4.109, 2 MB) en cada apertura y el panel tardaba 2 a 3 s. Ahora llega de a 50 y el buscador pregunta al servidor; SQL aplicado y publicado el 15/11, y el dueño confirmó ese día que la lista carga, busca y pagina ([detalle](#panel-admin-lento-2026-11-15)).
-- **Ranking y presencia (PR #120, 13/10):** cerrado. SQL aplicado, presencia comprobada y aceptación con partidas reales confirmada por el dueño el 08/11 ([detalle](#correccion-cierres-presencia)).
-- **Node en Vercel:** al día. El repo pide 24.22.1 o posterior (PR #141); el 21/10 el servidor seguía en 24.21.0, y el 15/11 el dueño leyó en Vercel → Logs `[runtime] Node.js` **24.22.3**. Cerrado ([detalle](#node-seguridad-2026-10-21)).
-- **Eliminación de cuenta** integrada (PR #101). El buzón de soporte `hola@trucazo.com.ar` recibe correos ([comprobado el 08/11](#buzon-soporte)). **Correos de novedades:** sin autorización nueva para enviar (el dueño confirmó el 24/11 que sigue así).
-- **Cambio de nombre de usuario:** en el perfil (una sola vez, gratis), publicado el 08/11 ([PR #171](https://github.com/santibpapa/trucazo/pull/171), [detalle](#cambio-nombre-usuario)). El 08/11 se renombró a mano `alcalayaalvaro` → `Almafuerte` por pedido a `hola@`.
+- **SEO:** auditoría del 11/11 ([auditoría](#seo-auditoria-2026-11-11)); portada nueva, páginas cortas ampliadas, títulos y firma publicados el 11/11 (PR #182, #183 y #185) e indexación pedida ese día. Primera pantalla de la portada más limpia el 16/11 ([detalle](#portada-limpia-2026-11-16), PR #191). El informe del 02/12 dio 833 clics contra 542 del período anterior ([resultado](#seo-informe-2026-12-02)).
+- **Reseñas:** un agente programado las revisa lunes, miércoles y viernes; el estado está en el [tablero #118](https://github.com/santibpapa/trucazo/issues/118) ([cómo funciona](#seguimiento-resenas)). El dueño las ve todas en **Admin → Reseñas** (`/admin/resenas`) desde el 12/11 ([detalle](#panel-resenas)).
+- **Panel de admin:** la lista de personas llega de a 50 y el buscador pregunta al servidor; publicado y confirmado por el dueño el 15/11 ([detalle](#panel-admin-lento-2026-11-15)).
+- **Cerrados:** ranking y presencia (PR #120, aceptado el 08/11, [detalle](#correccion-cierres-presencia)); Node 24.22.3 en Vercel (15/11, [detalle](#node-seguridad-2026-10-21)); congelamiento de la base del 02/11, por la máquina chica del plan gratuito ([diagnóstico](#lentitud-2026-11-03)); reseña «tengo que reiniciar la página», por la hora adelantada del dispositivo, con aviso en la mesa desde el PR #178 ([diagnóstico](#reloj-adelantado-2026-11-10)).
+- **Cuentas:** eliminación de cuenta integrada (PR #101); buzón `hola@trucazo.com.ar` funcionando ([comprobado el 08/11](#buzon-soporte)); cambio de nombre de usuario en el perfil desde el 08/11 ([PR #171](https://github.com/santibpapa/trucazo/pull/171), [detalle](#cambio-nombre-usuario)). **Correos de novedades:** sin autorización para enviar (confirmado por el dueño el 24/11); la última novedad se envió el 28/09. **Recordatorios automáticos:** activos y aparte de las novedades ([detalle](#recordatorios-automaticos)).
 - **Ciclo de retorno:** sus funciones SQL están en producción (comprobado el 07/11). Registro en [Publicación del ciclo de retorno](#ciclo-despliegue).
-
-**Reseña del 10/11 «tengo que reiniciar la página»:** no es una falla del servidor. La computadora del jugador tiene la hora adelantada una hora o más y eso rompe la sesión cada pocos minutos. Desde el [PR #178](https://github.com/santibpapa/trucazo/pull/178) (publicado el 10/11) la mesa avisa cuando la hora del dispositivo está corrida ([diagnóstico](#reloj-adelantado-2026-11-10)).
-
-**Congelamiento de la base del 02/11:** cerrado. El dueño confirmó el 08/11 que fue por el plan gratuito de Supabase, que usa una máquina chica y compartida ([diagnóstico](#lentitud-2026-11-03)). El emulador Android que hacía pedidos contra producción ya no aparece: las tres cuentas de prueba no tienen actividad desde el 03/11 (consulta de sólo lectura a `user_presence`, 08/11).
 
 ## Próximo paso y cómo retomar
 
-Al 24/11/2026: los primeros días del ciclo nuevo quedaron debajo de ~180 MB ([medición](#egress-2026-11-24)). Seguir mirando Usage → Egress una vez por semana, con más cuidado los días de mucho juego (el lunes 23/11 llegó a ~173). Si el total diario pasa seguido de ~180 MB, el próximo recorte es la relectura de la mano en cada jugada ([aviso de partida](#aviso-partida-reducido)). El panel dice que restringe desde el 10/12. Ante un incidente nuevo, empezar con consultas de sólo lectura a producción y registrar lo encontrado en un capítulo fechado.
+Al 27/12/2026, lo primero sigue siendo **volver a poner la web en línea**: el dueño tiene que decidir en Vercel entre esperar a que se renueve el cupo o pasar a un plan pago. Conviene integrar antes el recorte de consumo del [PR #209](https://github.com/santibpapa/trucazo/pull/209), para no volver a agotarlo, y medir en Vercel → Usage unos días después. Ante un incidente nuevo, empezar con consultas de sólo lectura a producción y registrar lo encontrado en un capítulo fechado.
 
 ## Guía de lectura
 
@@ -42,6 +37,22 @@ Al 24/11/2026: los primeros días del ciclo nuevo quedaron debajo de ~180 MB ([m
 - Para las recetas SQL y pruebas, leer [Backend](backend.md); para publicar la app, [Android](android.md).
 
 Actualizar aquí incidentes, soporte, pasos de panel, publicación y evidencia operativa. Las rutas de código/SQL parten de la raíz del repositorio. Registrar por separado lo preparado y lo aplicado; conservar fechas y no convertir notas históricas en autorización para actuar sobre cuentas o contactar personas.
+
+<a id="web-caida-2026-12-09"></a>
+
+## Web caída: Vercel apagó la publicación — desde el 09/12/2026
+
+**Qué se vio (13/12/2026, 23:44 UTC, repaso semanal):** `https://www.trucazo.com.ar/`, `https://trucazo.com.ar/`, `/glosario-truco`, `/manos-de-truco-explicadas` y la preview de un PR responden **402 «Payment required»** con la cabecera `x-vercel-error: DEPLOYMENT_DISABLED` y `server: Vercel`. Es Vercel, no el dominio ni Supabase.
+
+**Desde cuándo (consulta de sólo lectura a `games`, 13/12):** partidas creadas por día entre 160 y 310 del 28/11 al 08/12; el 09/12, 95, y la última a las 19:44 UTC. Desde ahí, ninguna. La web cayó el 09/12 por la tarde de Argentina.
+
+**Supabase, en cambio, está bien (13/12):** el proyecto figura `ACTIVE_HEALTHY`, las 17 tareas programadas corren (última corrida a las 23:44 UTC) y ninguna falló en los últimos dos días.
+
+**Sigue igual al 27/12/2026 (23:44 UTC, repaso semanal; también el 20/12):** `www.trucazo.com.ar` y `trucazo.com.ar` responden 402 `DEPLOYMENT_DISABLED`. En `games` la última partida sigue siendo la del 09/12 a las 19:44 UTC. Supabase `ACTIVE_HEALTHY`, 17 tareas programadas (16 activas) y ninguna corrida con error en el historial guardado, que conserva sólo unos dos días.
+
+**Causa (según el [PR #209](https://github.com/santibpapa/trucazo/pull/209), del 26/12, que cita los correos de Vercel al dueño; no comprobada en el panel):** la cuenta usó el 101 % de las 4 horas mensuales de «Fluid Active CPU» del plan gratuito. El 08/12 Vercel había avisado además que iba por el 90 % del millón de pedidos. El ajuste del middleware del 06/11 no alcanzó ([Backend](backend.md#cpu-vercel)).
+
+**Pendiente:** integrar el recorte de ese PR, volver a estar en línea y anotar acá cómo se resolvió y cuánto bajó el consumo.
 
 <a id="reloj-adelantado-2026-11-10"></a>
 
@@ -105,7 +116,7 @@ Actualizar aquí incidentes, soporte, pasos de panel, publicación y evidencia o
 
 ### Revisar el congelamiento del 02/11 (cerrado)
 
-**Cerrado — 08/11/2026:** el dueño confirmó que la causa fue el plan gratuito de Supabase. Los pasos de abajo quedan como referencia si vuelve a pasar.
+**Cerrado — 08/11/2026:** el dueño confirmó que la causa fue el plan gratuito de Supabase. Los pasos de abajo quedan como referencia si vuelve a pasar. El emulador Android que hacía pedidos contra producción ya no aparece: las tres cuentas de prueba no tienen actividad desde el 03/11 (consulta de sólo lectura a `user_presence`, 08/11).
 
 1. Entrar a [supabase.com/dashboard](https://supabase.com/dashboard) → el proyecto → **Reports** → **Database**.
 2. Elegir el rango del **2 de noviembre, 19:30 a 20:00 (hora argentina)** y mirar CPU, memoria y «Disk IO».
@@ -177,6 +188,7 @@ Si alguna gráfica toca el techo en ese rango, la base chica se quedó sin recur
 - **Ciclo nuevo (21/11 al 21/12):** 21/11 ~106 MB, 22/11 ~126 MB, 23/11 ~173 MB, 24/11 ~60 MB hasta las 05:15 de Argentina (el día del gráfico va en hora UTC, así que ya incluye la noche argentina, que es la hora de más juego). Unos 465 MB en tres días y un tercio. Con ~135 MB por día completo, el ciclo cerraría en unos 4 GB.
 - **Por qué el 23/11 fue el más alto (registros de Supabase, sólo lectura, 24/11):** 115.000 pedidos a la API contra 70.000 a 74.000 el 21 y el 22/11, y ~150 personas con sesión contra ~113. Fueron más jugadores, no una falla: crecieron en la misma proporción la relectura de la mano (`game_hands`), la presencia y las jugadas. Las horas de más pedidos son de 21 a 24 de Argentina.
 - **Lo que no se puede medir desde una sesión de Claude:** las herramientas de Supabase no muestran Usage, y en los registros tres de cada cuatro respuestas no traen su tamaño (van comprimidas), así que sumar los registros no da el egress. El total lo da sólo el panel; los pedidos por día de los registros sirven como alerta temprana.
+- **Medido el 15/11** (captura de Usage → Egress del dueño): con el aviso de partida reducido, Realtime bajó de ~70 a 115 MB por día (05 al 10/11) a ~20 a 30 MB, y el total quedó en ~115 a 180 MB por día. El ciclo 21/10 al 21/11 terminó arriba de lo incluido, como se esperaba.
 - **El cartel del panel** dice «Projects will be restricted from 10 Dec, 2026 if your organization remains over quota»: un día antes de lo que decía el correo del 11/11.
 
 **Captura de Usage → Egress del 11/11 y cruce con la base (sólo lectura, 11/11):** 6,02 GB usados en el ciclo (1,02 GB de exceso). Egress diario leído del gráfico (aproximado): 21 al 26/10 entre 200 y 290 MB; 27, 28, 29 y 31/10 y 02/11 entre 380 y 455 MB; 05 al 09/11 entre 160 y 230 MB; 10/11 ~300 MB. Las cuentas de prueba `androidqa1` a `androidqa3` renovaron sesión (`auth.refresh_tokens`, horas distintas por día UTC) 21 h el 27/10, 24 h el 28/10, 17 h el 29/10, 6 h el 02/11 y 3 h el 03/11, y ningún otro día. Es decir, el emulador estuvo abierto unas 70 horas y coincide con casi todos los picos. Estimado: ~170 MB por día completo, ~500 MB en total, la mitad del exceso. El pico del 31/10 no coincide con el emulador y el del 10/11 tampoco; ninguno de los dos está explicado. Partidas creadas por día: ~165 del 21 al 26/10 y ~250 del 05 al 10/11 (jugadores distintos por día de ~75 a ~100). Egress por partida: ~1,4 MB antes de los recortes y ~0,85 MB después (estimado). Al ritmo del 05 al 10/11 (~210 MB por día) el ciclo cerraría en ~6,4 GB: sin emulador igual se supera el 5,5, y crece con los jugadores.
@@ -553,6 +565,16 @@ https://support.google.com/googleplay/android-developer/answer/13327111
 
 El chat escrito pertenece a mesas normales y torneos; Historia conserva únicamente frases rápidas. Los bots no escriben en el chat libre. Las novedades usan el sistema de envíos por tandas y bajas documentado; no se enviaron mensajes durante esta tarea.
 
+<a id="recordatorios-automaticos"></a>
+
+### Recordatorios automáticos a jugadores
+
+Son distintos de las novedades. Los manda una vez por día, a las 19:00 de Argentina, la tarea de Vercel definida en `vercel.json` (`/api/email/cron`). Se manejan en `/admin/emails` y respetan las bajas.
+
+Leído en producción el 27/12/2026: hay dos campañas activas, «Primera partida» (un día después de crear la cuenta, si nunca jugó) y «Volver a la mesa» (dos días sin jugar). Cada una sale una sola vez hasta que la persona vuelve a jugar. Del 28/11 al 08/12 salieron entre 9 y 27 por día; desde entonces ninguno, porque dependen de la web, que está caída.
+
+**Al volver la web:** se reanudan solos. Al 27/12 había unas 50 personas que cumplían las condiciones y todavía no lo habían recibido. Si no se quiere enviarlos, pausar las campañas en `/admin/emails` antes de las 19:00.
+
 <a id="correos-novedades"></a>
 
 ### Correos de novedades
@@ -722,7 +744,7 @@ Pedido del dueño: revisar el sitio con el método del repositorio público [Agr
 3. **Títulos y descripciones que pueden salir cortados.** El método toma 60 caracteres para el título y 160 para la descripción; Google no publica un límite, es una estimación. «Cómo se juega» (61 caracteres, 1.436 apariciones y 1 clic, posición 8), portada (65), «Truco en parejas» (66) y «Envido, real envido y falta envido» (65). La descripción de «Truco contra la computadora» tiene 178. «Acerca de» repite la marca: «Acerca de Trucazo · Trucazo». Conviene probar títulos más cortos y que prometan algo concreto, sobre todo en «Cómo se juega».
 4. **Detalle de velocidad:** en `/orden-cartas-truco` las cuatro cartas bravas, que se ven al abrir, cargan en diferido (`src/app/orden-cartas-truco/page.tsx`, componente `Image` sin `priority`). Contradice la regla de AGENTS.md. Arreglo de una línea.
 
-**Seguimiento:** las búsquedas «ancho de basto» y «cuántas cartas tiene un mazo» ya tienen respuesta en `/orden-cartas-truco`, que estaba sin indexar; se pidió la indexación el 03/11. Revisar en el informe del 01/12 antes de tocar esa página.
+**Seguimiento:** las búsquedas «ancho de basto» y «cuántas cartas tiene un mazo» ya tienen respuesta en `/orden-cartas-truco`, que estaba sin indexar; se pidió la indexación el 03/11. Revisado con el [informe del 02/12](#seo-informe-2026-12-02): la página ya aparece, con 2.183 apariciones y 4 clics. «Ancho de basto» no tuvo ninguna aparición.
 
 <a id="portada-2026-11-11"></a>
 
@@ -775,6 +797,17 @@ Cómo se comprobó lo nuevo:
 - **Amigos:** enlace con Compartir y Copiar (`ShareTableInvite.tsx` y el [capítulo de invitación por enlace](juego.md#invitacion-por-enlace)); «Unirse con código» y el botón Invitar de la lista de amigos (`LobbyClient.tsx`, `FriendsPanel.tsx`). El mano a mano arranca solo al entrar el rival (`join_table`); en parejas el creador toca «Empezar partida» y puede añadir o quitar bots (`TeamWaitingRoom.tsx`). Revancha con la misma apuesta (`request_rematch`). «Volver a la partida» sólo aparece para el mano a mano (`src/app/lobby/page.tsx` lee `games`).
 - **Acerca de:** fechas de las migraciones (reglas en el servidor desde el 20/06, provincias el 05/07, Patagonia el 17/08, parejas el 09/09, torneos el 21/09, noroeste el 23/09, invitación por enlace el 16/10) y creación del proyecto Supabase el 21/05/2026. Pruebas: 33 pasos de `supabase/tests` en `.github/workflows/ci.yml`, que corre en cada PR a `master`. No se agregó a nadie con nombre propio: la firma sigue esperando la decisión del dueño.
 
+<a id="seo-informe-2026-12-02"></a>
+
+### Resultado del informe del 02/12/2026
+
+Informe: [issue #201](https://github.com/santibpapa/trucazo/issues/201), del 02/11 al 29/11, comparado con las cuatro semanas anteriores. Es de antes de la caída de la web.
+
+- **833 clics** contra 542, y 14.152 apariciones contra 5.724. De gente que no conocía el nombre, 48 clics contra 19.
+- **«Cómo se juega»** (`/como-se-juega-al-truco`): 4 clics con 1.241 apariciones, posición 7,6. En el informe del 01/11 había tenido 1 clic con 1.436. Sigue siendo muy poco para lo que aparece.
+- **Todavía sin aparecer en Google:** `/como-ganar-al-truco` y `/manos-de-truco-explicadas` (esta última se publicó el 24/11, casi al final del período).
+- **Efecto de la caída:** no medido; se verá en el próximo informe.
+
 <a id="seo-2026-11-03"></a>
 
 ### Revisión del informe del 01/11/2026 (03/11)
@@ -795,7 +828,7 @@ Informe: [issue #153](https://github.com/santibpapa/trucazo/issues/153), del 02/
 - Comprobado el 03/11 en producción: las 17 páginas del sitemap responden 200, con canónica propia e `index, follow`.
 - El 03/11 el dueño solicitó la indexación de las ocho páginas que no aparecían: `/orden-cartas-truco`, `/calculadora-envido`, `/envido-real-envido-falta-envido`, `/pardas-truco-reglas`, `/modo-historia-truco`, `/contacto`, `/privacidad` y `/eliminar-cuenta`.
 - El 05/11 el dueño solicitó la indexación de las cuatro páginas cambiadas el 04/11 por el rechazo de AdSense: `/como-ganar-al-truco` (nueva), `/truco-contra-computadora`, `/modo-historia-truco` y la portada. Antes del pedido, la inspección de la portada daba indexada, con último rastreo el 27/10; el informe de páginas indexadas mostraba 19/10 por su atraso. En `/truco-contra-computadora` el último rastreo era el 04/10.
-- **Próximo control:** en el informe del 01/12, confirmar que esas páginas dejan de figurar como no mostradas. Si `/orden-cartas-truco` sigue con 747live.bet como canónica, volver a inspeccionarla antes de cambiar código.
+- **Control hecho con el [informe del 02/12](#seo-informe-2026-12-02):** ninguna de esas ocho páginas figura ya como no mostrada; `/orden-cartas-truco` tuvo 2.183 apariciones.
 
 **Arreglo del robot**
 
@@ -820,7 +853,7 @@ Tercer y cuarto punto de la auditoría, en un PR aparte del #183, como pidió el
 
 - La portada conserva la marca primero y «jugar al truco argentino online», que son las búsquedas que la traen; «1 vs 1 y 2 vs 2» ya está en la descripción.
 - La descripción de `/truco-contra-computadora` baja de 178 a 140 caracteres.
-- **Cómo medir el efecto:** comparar los clics de «Cómo se juega» en el informe del 01/12 contra el del 01/11 (1.436 apariciones, 1 clic, posición 8).
+- **Cómo medir el efecto:** comparar los clics de «Cómo se juega» en el informe del 01/12 contra el del 01/11 (1.436 apariciones, 1 clic, posición 8). Resultado: [informe del 02/12](#seo-informe-2026-12-02).
 
 **Publicado el 11/11** ([PR #185](https://github.com/santibpapa/trucazo/pull/185)) y comprobado en producción después del despliegue: título nuevo de la portada y de «Cómo se juega», y «Revisado por Santiago Barbeira» en las guías. Lo integró la sesión de Claude por pedido del dueño, con todas las comprobaciones en verde.
 
@@ -1159,22 +1192,13 @@ lee el README, este documento y el contrato vigente, conserva los issues existen
 corrección integrada, validación pendiente y posible regresión posterior.
 
 
-### 27/10/2026 — Controles de convivencia visibles tras despliegue Android
-
-El despliegue autorizado575bedc incluyó componentes web compartidos de convivencia además de las API Android. El dueño señaló el exceso de texto «Opciones de…» en chats y «Denunciar mesa» en tarjetas, y eligió conservar las funciones con controles discretos. Parche preparado sobre la producción575: `src/components/SafetyActions.tsx` cambia el texto visible por tres puntos con nombre accesible/tooltip y foco visible; `src/components/game/TeamTables.tsx` coloca el control junto al nombre/cupo, sin fila adicional. No cambia RPC, reglas, permisos, API, SQL, configuración ni APK22 firmado.
-
-Rama `codex/web-discreet-controls`, commit `06353db8f5574122ade2476ce896415a1b2b9736`. Diferencia remota verificada: sólo esos dos archivos,8adiciones/3eliminaciones. CompilaciónNext15 y lint específicos aprobados; componentes web reales con datos aislados a320/360/1280 verifican textos no visibles, tres puntos, diálogos de denuncia/bloqueo y ausencia de desborde, sin enviar acciones. Evidencia `android/generated/web-discreet-safety/verification.json` y capturas; build separado `web-discreet-next` no reemplaza el servidorQA3000. **Publicación autorizada posteriormente por el dueño:** «ah perfecto, entonces si, mandale mecha», después de aclarar que el chat conserva su apertura en ventana. Parche06353db listo. **Aún sin publicar:** Vercel consultado nuevamente figura no instalado y el navegador local está deshabilitado; se pidió agregar/conectarVercel. No repetir autorización de publicación cuando se recupere la conexión. Antes de desplegar, releer la revisión productiva y conservar cambios ajenos si ya superó575. Producción conocida sigue575bedc hasta verificar un despliegue posterior.
-
-
-**Publicación retomada tras conectarVercel:** producción releída en575bedc, sin cambios posteriores. Parche06353db construido con variables deproducción en `dpl_CXsSLVSnubm712fCEF4ZFdtaGmVJ`, READY y dominioWWW asignado; servicios Android200, acceso anónimo401, retornos/asociación200 y emailconfirmationfalse. La primera comprobación abrió/cerró el chat pero no esperó los mensajes; al esperar la lectura real encontró16controles y un defecto previo: el portal del cuadro de denuncia enbody quedaba detrás del diálogoHTMLnativo del chat. No se dio esa interacción por aprobada.
-
-Corrección necesaria adicional en `CommunityDialog.tsx`: portal dentro del diálogoHTMLabierto que contiene el foco, obody cuando no hay uno. Mantiene ese contenedor estable mientras permanece abierto. Regresión aislada320/360/1280 verifica clic real enBloquear, Cerrar, yEscape sin cerrar el chat, sin enviar denuncias/bloqueos. Lint aprobado. Commit final `8e90f9dc1c222eb357751afad05dc7d0e571645a`; diferencia total sobre575: tres archivos,10adiciones/4eliminaciones. Segundo despliegue productivo `dpl_FrpQ26kX7xiVQxwFoSrBX2J4aBLa` construyéndose; todavía pendiente de verificar su activación y recorrido real. La autorización de publicar conserva su vigencia.
-
-
 <a id="controles-discretos-2026-10-27"></a>
 
-**27/10/2026 — Publicación final verificada:** `8e90f9dc1c222eb357751afad05dc7d0e571645a`, `dpl_FrpQ26kX7xiVQxwFoSrBX2J4aBLa`, READY/producción/SãoPaulo, dominio `www.trucazo.com.ar` releído en esa revisión. Tres puntos conservan nombre accesible y tooltip; no se alteró la apertura del chat ni se quitó denunciar/bloquear. La corrección de portal permite tocar/cerrar las opciones dentro del diálogo nativo yEscape vuelve al chat.
+### 27/10/2026 — Controles de convivencia más discretos
 
-Prueba web realQA2: ingreso normal, lectura de mensajes existentes y16controles discretos comprobados; abrir opciones, pasar aBloquear sin confirmar, cerrar, reabrir/Escape, cerrar chat y panel de escritorio aprobados. JavaScript servido contiene el control nuevo; sin desborde ni errores de página. APIAndroidHistoria/identidad, push y preferencias200; anónimo push401; asociación exacta del paquete/firma y retornoHTTPS200. Confirmación de emailfalse y consulta de piloto/despacho conserva `pilot=true`, `dispatch_enabled=false`. Registros del despliegue sin errores/fatales en la ventana consultada. No se enviaron mensajes, denuncias ni bloqueos, no se crearon partidas/cuentas, no hubo SQL/configuración, APK ni publicaciónPlay nuevos. Evidencia `android/generated/web-discreet-safety/production-verification.json` y comprobación320/360/1280.
+El dueño señaló que sobraba texto («Opciones de…» en los chats y «Denunciar mesa» en las tarjetas) y eligió conservar las funciones con controles discretos: tres puntos, con nombre accesible, descripción al pasar el puntero y foco visible (`src/components/SafetyActions.tsx` y `src/components/game/TeamTables.tsx`). No cambió reglas, permisos ni SQL.
 
-Versión compatible575bedc en `dpl_ErPCi4JTe2sbtARPB5CgSiaR2ZB3` conservadaREADY para rollback;06353db intermedia también conservada. `master` y fuentes/artefactos del menúAndroid que se trabajan por separado no se integraron ni sobrescribieron; este parche web vive en `codex/web-discreet-controls` y debe conservarse al integrar futuras fuentes. El APK ya instalado conserva su propia presentación hasta su próxima actualización autorizada; sus servicios remotos se verificaron. La autorización de publicación del dueño se cumplió.
+- **Defecto encontrado al probar:** el cuadro de denuncia quedaba detrás de la ventana del chat. Se corrigió en `CommunityDialog.tsx`: el cuadro se dibuja dentro de la ventana abierta que tiene el foco.
+- **Publicado y comprobado en producción el 27/10** con autorización del dueño (commit `8e90f9dc`): los controles se ven, y abrir, cerrar y Escape funcionan sin cerrar el chat. No se enviaron denuncias ni bloqueos.
+
+Detalle completo de la entrega en la [versión anterior de este documento](https://github.com/santibpapa/trucazo/blob/d4037e9/docs/operacion.md#controles-discretos-2026-10-27).
