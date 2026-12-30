@@ -46,6 +46,25 @@ export const FRAME_THEMES: Record<string, FrameTheme> = {
     glow: '0 0 12px -1px rgba(168,85,247,0.5)',
     spin: true,
   },
+  // Los de abajo no se compran: se ganan en las temporadas y en el pase.
+  // Campeón: oro y vino girando, con el resplandor más fuerte de todos.
+  temporada_campeon: {
+    ring: 'conic-gradient(from 0deg, #7a1f2b, #fff4cf, #E8CF84, #7a1f2b, #fff4cf, #E8CF84, #7a1f2b)',
+    glow: '0 0 16px 0 rgba(232,207,132,0.85)',
+    spin: true,
+  },
+  // Pase completo: verde paño y oro, girando.
+  pase: {
+    ring: 'conic-gradient(from 0deg, #14532d, #4ade80, #E8CF84, #14532d, #4ade80, #E8CF84, #14532d)',
+    glow: '0 0 12px -1px rgba(74,222,128,0.5)',
+    spin: true,
+  },
+  // Podio: plata y vino, girando.
+  temporada_podio: {
+    ring: 'conic-gradient(from 0deg, #7a1f2b, #ffffff, #c3ccd8, #7a1f2b, #ffffff, #c3ccd8, #7a1f2b)',
+    glow: '0 0 12px -1px rgba(200,215,230,0.6)',
+    spin: true,
+  },
 }
 
 /** El tema del marco activo, o null si no tiene marco ('ninguno' / sin valor). */

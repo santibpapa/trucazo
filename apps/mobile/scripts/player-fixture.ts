@@ -14,6 +14,7 @@ export async function playerFixture() {
     await db.exec(statement(schema, schema.indexOf('create table if not exists public.' + table + ' (')))
   }
   for (const table of ['salons','frames','accessories']) await db.exec(`alter table ${table} add primary key(slug)`)
+  await db.exec('alter table frames add column exclusive boolean not null default false')
   await db.exec('alter table campaign_provinces add primary key(id); alter table campaign_rivals add primary key(id);')
   const catalogDb = new PGlite()
   await seedCatalog(catalogDb)

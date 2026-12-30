@@ -22,6 +22,8 @@ export const MEDALS: MedalMeta[] = [
   { slug: 'torneo_oro', name: 'Campeón de torneo', description: 'Ganaste un torneo de Trucazo.', emoji: '🥇', kind: 'event' },
   { slug: 'torneo_plata', name: 'Subcampeón de torneo', description: 'Terminaste segundo en un torneo.', emoji: '🥈', kind: 'event' },
   { slug: 'torneo_bronce', name: 'Tercer puesto de torneo', description: 'Terminaste tercero en un torneo.', emoji: '🥉', kind: 'event' },
+  { slug: 'temporada_top10', name: 'Top 10 de temporada', description: 'Terminaste una temporada entre los 10 mejores.', emoji: '🏅', kind: 'event' },
+  { slug: 'pase', name: 'A mitad de camino', description: 'Llegaste al nivel 10 del pase de batalla.', emoji: '🎟️', kind: 'event' },
   { slug: 'top10',        name: 'Top 10',              description: 'Estás entre los 10 mejores por partidas ganadas.',          emoji: '🏆', kind: 'live' },
   { slug: 'top5_campana', name: 'Top 5 de la campaña', description: 'Estás entre los 5 mejores del Ranking de Argentina.',       emoji: '🇦🇷', kind: 'live' },
   { slug: 'rey',          name: 'Rey de Argentina',    description: 'Sos el número 1 del Ranking de Argentina.',                 emoji: '👑', kind: 'live' },

@@ -7,5 +7,5 @@ export default async function RankingPage() {
   const client = await createClient()
   const { data: { user } } = await client.auth.getUser()
   if (!user) redirect('/login')
-  return <RankingScreen {...await loadRanking(client, user.id)} owner={user.id} />
+  return <RankingScreen {...await loadRanking(client)} owner={user.id} />
 }

@@ -16,7 +16,7 @@ try{
   await page.goto('http://localhost:3000/login')
   await page.getByLabel('Email o usuario').fill(qa.email);await page.getByLabel('Contraseña',{exact:true}).fill(qa.password)
   await page.getByRole('button',{name:'Iniciar sesión',exact:true}).click();await page.waitForURL('**/lobby**')
-  for(const [path,text,name,web] of [['/lobby','Mesas disponibles','lobby',true],['/profile','androidqa3','profile',true],['/ranking','Ranking','ranking',true],
+  for(const [path,text,name,web] of [['/lobby','Mesas disponibles','lobby',true],['/profile','androidqa3','profile',true],['/ranking','Temporada','ranking',true],
     ['/tienda','Tienda','shop',true],['/comunidad','Comunidad','community',true],['/torneos','Torneos','tournaments',true],
     ['/historia','Jugar sin internet','history',true],['/como-se-juega-al-truco','Cómo se juega','help',true],['/notificaciones','Notificaciones','notifications',false]]){
     await c.evaluate('location.hash='+JSON.stringify('#'+path));await wait('document.body.innerText.includes('+JSON.stringify(text)+')');await pause(500)

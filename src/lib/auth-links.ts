@@ -2,7 +2,7 @@ import { invitationPath } from './table-invites'
 
 // Sólo destinos del juego. Nunca aceptar una URL libre después de autenticarse.
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
-const destination = new RegExp(`^/(game/(?:parejas/)?${UUID}|torneos(?:/${UUID}(?:/partidas/${UUID})?)?|lobby|historia(?:/offline)?|profile|ranking|tienda|android|eliminar-cuenta|comunidad|convivencia|resena(?:\\?game=${UUID})?|email/preferencias(?:\\?token=${UUID})?)$`, 'i')
+const destination = new RegExp(`^/(game/(?:parejas/)?${UUID}|torneos(?:/${UUID}(?:/partidas/${UUID})?)?|lobby|historia(?:/offline)?|profile|ranking|pase|tienda|android|eliminar-cuenta|comunidad|convivencia|resena(?:\\?game=${UUID})?|email/preferencias(?:\\?token=${UUID})?)$`, 'i')
 export const MOBILE_SCHEME = 'ar.com.trucazo.capacitor.dev'
 export const MOBILE_RELEASE_SCHEME = 'ar.com.trucazo.app'
 export function authDestination(value: string | null | undefined): string | null {

@@ -46,7 +46,7 @@ try {
   assert.equal(await check('location.hash'), '#/lobby')
   await click('Perfil'); back(); await wait(() => check("document.querySelector('button[aria-label=Perfil]')?.getAttribute('aria-expanded')==='false'"), 'menú cerrado')
   report.cases.push('Atrás cierra modal y menú sin navegar')
-  await go('/ranking', 'Ranking'); back(); await wait(() => check("location.hash==='#/lobby'"), 'historial')
+  await go('/ranking', 'Temporada'); back(); await wait(() => check("location.hash==='#/lobby'"), 'historial')
   await go('/tienda', 'Tienda'); await click('Ver mesa: Cafetín porteño')
   await wait(() => check("!!document.querySelector('dialog[open]')"), 'visor')
   back(); await wait(() => check("!document.querySelector('dialog[open]')"), 'visor cerrado')
@@ -56,7 +56,7 @@ try {
     await wait(() => check("document.body.innerText.includes('Sin internet · guardado')"), 'primera descarga en instalación nueva')
     report.cases.push('primera descarga QA3 en instalación nueva, sin reemplazar guardados previos')
   }
-  for (const [path, text, name] of [['/profile', 'androidqa3', 'profile'], ['/ranking', 'Ranking', 'ranking'], ['/tienda', 'Tienda', 'shop'],
+  for (const [path, text, name] of [['/profile', 'androidqa3', 'profile'], ['/ranking', 'Temporada', 'ranking'], ['/tienda', 'Tienda', 'shop'],
     ['/comunidad', 'Comunidad', 'community'], ['/torneos', 'Torneos', 'tournaments'], ['/historia', 'Jugar sin internet', 'history-online'],
     ['/historia/offline', 'Sin internet · guardado', 'history-offline'], ['/notificaciones', 'Notificaciones', 'notifications'], ['/ayuda', 'Ayuda', 'help']]) {
     await go(path, text); await pause(400); await shot(name)
