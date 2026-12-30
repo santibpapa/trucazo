@@ -502,7 +502,7 @@ Procedencia anterior: `supabase/tests/LEEME.md`. El contenido se mantiene en est
 
 #### Qué hay acá
 
-`seguridad_pr1.sql` **intenta hacer trampa** de diez maneras distintas contra la
+`seguridad_pr1.sql` **intenta hacer trampa** de once maneras distintas contra la
 base. `seguridad_privilegios_funciones.sql` comprueba además que todas las
 funciones actuales y futuras nazcan cerradas salvo la API explícita del cliente,
 que el lookup de login sea exclusivo de `service_role`, y que los barridos

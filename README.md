@@ -28,6 +28,7 @@ Una línea por tema. Cada sesión reemplaza **sólo la línea de su tema**, con 
 | App Android (en pausa), etapas, Historia sin internet o Google Play | [Android](docs/android.md) | Juego, Backend y Diseño si la etapa los afecta. |
 | Historia, 1v1, parejas, bots, torneos o chat de mesa | [Juego](docs/juego.md) | Backend para reglas SQL; Diseño para la presentación. |
 | Base de datos, seguridad, configuración o pruebas SQL | [Backend](docs/backend.md) | El contrato y la evidencia del tema afectado. |
+| Permisos, cuentas, monedas o revisar un cambio delicado | [Seguridad](docs/seguridad.md) | Backend para las pruebas de permisos. |
 | Pantallas, mesa, cartas, recursos o velocidad visual | [Diseño](docs/diseno.md) | Android para la aceptación instalada. |
 | Misiones, temporadas, rivalidades o grupos | [Producto](docs/producto.md) | Operación para publicar; Juego y Backend para implementar. |
 | Soporte, cuentas, correos, SEO o incidentes de producción | [Operación](docs/operacion.md) | Backend para preparar y comprobar una corrección. |
