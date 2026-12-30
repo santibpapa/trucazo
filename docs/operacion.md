@@ -6,7 +6,7 @@
 
 Foto al **27/12/2026** (comprobado ese día con consultas de sólo lectura a la base y pidiendo las páginas de la web). Se reescribe entera cuando algo cambia; lo viejo pasa a su capítulo fechado.
 
-- **⚠️ La web está caída desde el 09/12/2026, y sigue caída al 27/12 (18 días).** Vercel la pausó por agotar las 4 horas mensuales de procesador del plan gratuito, según el correo que recibió el dueño y que cita el [PR #209](https://github.com/santibpapa/trucazo/pull/209). Responde «Payment required» (`DEPLOYMENT_DISABLED`) y no hay partidas nuevas desde el 09/12 a las 16:44 de Argentina. El recorte de consumo del PR está listo y sin integrar ([incidente](#web-caida-2026-12-09)).
+- **⚠️ La web está caída desde el 09/12/2026, y sigue caída al 27/12 (18 días).** Vercel la pausó por agotar las 4 horas mensuales de procesador del plan gratuito, según el correo que recibió el dueño y que cita el [PR #209](https://github.com/santibpapa/trucazo/pull/209). Responde «Payment required» (`DEPLOYMENT_DISABLED`) y no hay partidas nuevas desde el 09/12 a las 16:44 de Argentina. El recorte de consumo del PR está en `master` desde el 30/12 y se publica cuando Vercel levante la pausa ([incidente](#web-caida-2026-12-09)).
 - **Producción web = `master`.** Del 27 al 30/10 Vercel publicó desde la rama Android; el [PR #147](https://github.com/santibpapa/trucazo/pull/147) lo corrigió. No repetirlo.
 - **Plan gratuito de Supabase y Vercel** (decisión del dueño). Supabase avisó el 11/11 que el ciclo anterior se pasó de la cuota de egress y su panel decía que restringía el proyecto desde el 10/12 si seguía pasado. **Al 27/12 el proyecto de Supabase figura sano (`ACTIVE_HEALTHY`) y responde**; el egress del ciclo que cerró el 21/12 no se puede leer desde una sesión de Claude (la última medición, del 24/11, iba debajo del tope: [medición](#egress-2026-11-24)). Historia de cuotas y recortes en [cuotas](#cuotas-2026-11-04) y [aviso de partida reducido](#aviso-partida-reducido); middleware angostado el 06/11 por el cupo de CPU de Vercel ([Backend](backend.md#cpu-vercel)).
 - **AdSense rechazado** por «contenido de poco valor» (04/11). Guías nuevas publicadas para volver a pedir la revisión; detalle en [Juego](juego.md#adsense-rechazo-poco-valor).
@@ -19,7 +19,7 @@ Foto al **27/12/2026** (comprobado ese día con consultas de sólo lectura a la 
 
 ## Próximo paso y cómo retomar
 
-Al 27/12/2026, lo primero sigue siendo **volver a poner la web en línea**: el dueño tiene que decidir en Vercel entre esperar a que se renueve el cupo o pasar a un plan pago. Conviene integrar antes el recorte de consumo del [PR #209](https://github.com/santibpapa/trucazo/pull/209), para no volver a agotarlo, y medir en Vercel → Usage unos días después. Ante un incidente nuevo, empezar con consultas de sólo lectura a producción y registrar lo encontrado en un capítulo fechado.
+Al 27/12/2026, lo primero sigue siendo **volver a poner la web en línea**: el dueño tiene que decidir en Vercel entre esperar a que se renueve el cupo o pasar a un plan pago. El recorte de consumo del [PR #209](https://github.com/santibpapa/trucazo/pull/209) ya está en `master` (30/12): al volver, confirmar que Vercel publicó el último `master` y medir en Vercel → Usage unos días después. Ante un incidente nuevo, empezar con consultas de sólo lectura a producción y registrar lo encontrado en un capítulo fechado.
 
 ## Guía de lectura
 
@@ -52,7 +52,7 @@ Actualizar aquí incidentes, soporte, pasos de panel, publicación y evidencia o
 
 **Causa (según el [PR #209](https://github.com/santibpapa/trucazo/pull/209), del 26/12, que cita los correos de Vercel al dueño; no comprobada en el panel):** la cuenta usó el 101 % de las 4 horas mensuales de «Fluid Active CPU» del plan gratuito. El 08/12 Vercel había avisado además que iba por el 90 % del millón de pedidos. El ajuste del middleware del 06/11 no alcanzó ([Backend](backend.md#cpu-vercel)).
 
-**Pendiente:** integrar el recorte de ese PR, volver a estar en línea y anotar acá cómo se resolvió y cuánto bajó el consumo.
+**Pendiente (30/12):** el recorte de ese PR ya está integrado; falta volver a estar en línea y anotar acá cómo se resolvió y cuánto bajó el consumo.
 
 <a id="reloj-adelantado-2026-11-10"></a>
 

@@ -1,13 +1,13 @@
 # Producto — misiones y propuestas futuras
 
-[Volver al README](../README.md) · Documento principal de planes de producto. Estado revisado el **27/12/2026**. Mover una propuesta acá no autoriza ni inicia su implementación.
+[Volver al README](../README.md) · Documento principal de planes de producto. Estado revisado el **30/12/2026**. Mover una propuesta acá no autoriza ni inicia su implementación.
 
 ## Estado actual
 
-Foto al **27/12/2026**. Se reescribe entera cuando algo cambia.
+Foto al **30/12/2026**. Se reescribe entera cuando algo cambia.
 
 - **Ciclo de retorno (misiones y desafíos):** implementado; sus funciones SQL están en producción (comprobado el 07/11). Registro de publicación en [Operación](operacion.md#ciclo-despliegue).
-- **Temporadas, rangos, rachas y pase de batalla gratis:** construidos el 27/12 y **sin publicar**: falta integrar el PR y que el dueño corra `20261227120000_temporadas.sql` y `20261227130000_pase.sql`. La Temporada 1 es enero de 2027. [Reglas y decisiones](#temporadas-entrega).
+- **Temporadas, rangos, rachas y pase de batalla gratis:** construidos el 27/12, integrados ([PR #210](https://github.com/santibpapa/trucazo/pull/210)) y aplicados en la base el 30/12. **Se ven cuando Vercel levante la pausa.** La Temporada 1 es enero de 2027. [Reglas y decisiones](#temporadas-entrega).
 - **Pase premium:** se muestra como «Próximamente»; no hay cobro ni premios premium construidos.
 - **Cierre de partida, rivalidades/desafíos y grupos:** especificaciones, sin implementar. Figurar acá no las convierte en funciones entregadas.
 - Estas propuestas no amplían el plan de [Android](android.md#android-etapas-finales), hoy en pausa.
@@ -426,7 +426,7 @@ El dueño aprobó un ranking que arranca de cero cada mes, con premio para los m
 - **Trampa:** anotar puntos y rachas nunca puede frenar el final de una partida: si el trigger `trg_record_season` falla, sólo deja un aviso en los registros.
 - **Correos del podio en pausa:** la migración apaga `ranking_email_campaign.is_active`, porque hablaban del ranking histórico y enlazaban a una pantalla que ya no lo muestra.
 - **Migraciones:** `20261227120000_temporadas.sql` y después `20261227130000_pase.sql`. Se pueden volver a correr.
-- **Comprobado el 27/12/2026:** `supabase/tests/temporadas.sql` sobre una base local reconstruida; pantallas en 390, 320 y 1280 px con datos de mentira. En producción, nada todavía.
+- **Comprobado el 27/12/2026:** `supabase/tests/temporadas.sql` sobre una base local reconstruida; pantallas en 390, 320 y 1280 px con datos de mentira. **30/12/2026, en producción:** el dueño corrió las dos migraciones y una lectura confirmó funciones, permisos, disparador, tareas y catálogo del pase. Falta probar con una partida real.
 
 <a id="plan-temporadas"></a>
 
