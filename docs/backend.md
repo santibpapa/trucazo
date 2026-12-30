@@ -220,7 +220,7 @@ El gasto subía parejo, de ~5 a ~9 min por día, sin picos ni ataques. En 12 h e
 middleware corrió ~3.900 veces sobre 14.000 pedidos; `/manifest.webmanifest`
 (409) y las páginas 404 (479) eran de los más frecuentes y no necesitan sesión.
 
-**Ajuste (PR del 06/11/2026).** El `matcher` del middleware deja afuera:
+**Ajuste (PR del 06/11/2026; lo reemplaza el segundo recorte, más abajo).** El `matcher` del middleware deja afuera:
 
 - cualquier dirección que termine en extensión (`.webmanifest`, `.js`, `.wav`,
   `.woff2`, `.json`, `.txt`, `.md`, `.css`, `.html`, imágenes, y los `.php`/`.env`
@@ -241,7 +241,8 @@ códigos de invitación y los ids de partida son UUID, sin puntos.
 
 **Reglas para lo que venga:**
 
-- Una pantalla privada nueva, además de sumarse a `privatePaths`, tiene que
+- Una pantalla privada nueva, además de sumarse a `privatePaths` y a la primera
+  regla del `matcher` de `src/middleware.ts` (desde el 26/12), tiene que
   comprobar la sesión ella misma y redirigir a `/login` (como `/lobby`): en un
   prefetch el middleware no corre.
 - Una página o servicio que necesite sesión no puede tener un punto en la última
@@ -258,9 +259,32 @@ llamada a `rpc/app_compatibility` hecha por "Next.js Middleware" en ese mismo
 segundo. Además se comprobó la lista compilada de `.next/server/middleware-manifest.json`
 contra 30 direcciones, con y sin prefetch.
 
-**Pendiente de medir:** después del merge, revisar en Vercel (Usage → Fluid Active
-CPU) que el gasto diario baje. Si no alcanza, quedan dos opciones a decidir por el
-dueño: pasar el middleware a `runtime: 'nodejs'` o el plan Pro (US$20 por mes).
+**El ajuste del 06/11 no alcanzó.** El 09/12/2026 Vercel pausó la cuenta por usar
+el 101% de las 4 h de "Fluid Active CPU" (correo de Vercel al dueño), y el 08/12
+avisó además que iba el 90% del millón de pedidos mensuales ("CDN Requests"). La
+ventana de 30 días ya era toda posterior al ajuste.
+
+**Segundo recorte (26/12/2026).** Medido con el build real contra un Supabase
+simulado en local; falta confirmarlo en Vercel:
+
+- **Middleware sólo donde hace falta.** Ahora la lista dice dónde corre, y no dónde
+  no: pantallas con sesión, `/auth/callback`, `/api` con `Authorization` (la app),
+  `/`, `/login` y `/register` si hay cookie de sesión, cualquier página con `?code=`
+  y los pedidos en markdown o en un formato que no tenemos. Las guías, la portada de
+  un visitante nuevo, las direcciones inventadas por bots y la analítica ya no pasan.
+- **Una sola carga por cambio de pantalla.** `router.push` seguido de
+  `router.refresh` pedía dos veces la misma página al servidor (medido: volver de la
+  mesa al lobby hacía dos). En Next 15 `push` ya trae la página nueva. El `refresh` se
+  conserva en ingreso, registro e invitado, donde cambia la sesión.
+- **Sin precarga en el lobby, la portada y el pie de las guías** (`prefetch={false}`).
+  Cada apertura del lobby hacía correr de 4 a 5 funciones por accesos que nadie había
+  tocado; la portada pedía 17 páginas de más al bajar.
+- **Cartas, mesas y personajes guardados un mes** en el navegador, en vez de un día:
+  la mesa baja 41 imágenes. Si cambia un dibujo, **cambiarle el nombre al archivo**.
+
+**Cómo volver a medir:** Vercel → Usage → Fluid Active CPU y CDN Requests, unos días
+después de volver a estar en línea. El techo es de unos 8 minutos de CPU y 33.000
+pedidos por día. Si no alcanza, queda el plan Pro (US$20 por mes).
 
 <a id="convertir-invitado"></a>
 

@@ -28,7 +28,6 @@ export default function InviteClient({ token, invite, signedIn }: {
         .abortSignal(AbortSignal.timeout(8000))
       if (joinError || !data) throw new Error(joinError?.message ?? 'No se pudo entrar a la mesa')
       router.push(data as string)
-      router.refresh()
     } catch (error) {
       const message = error instanceof Error ? error.message : ''
       setError(message.includes('monedas') ? 'No tenés suficientes monedas para esta mesa.'

@@ -82,28 +82,45 @@ export async function middleware(request: NextRequest) {
 }
 
 // Dónde corre el middleware. Cada pasada gasta CPU de Vercel, que en el plan
-// gratis es poca (4 h por mes): en noviembre de 2026 se llegó al 90% del cupo,
-// casi todo en pedidos que no necesitan sesión. Por eso queda afuera:
-// - cualquier archivo con extensión (manifest, sw.js, sonidos, fuentes, imágenes,
-//   llms.txt, assetlinks.json, los .md para agentes, y los .php/.env de los bots);
-// - lo interno de Next y Vercel, las imágenes para compartir, robots y sitemap;
-// - los prefetch del navegador: Next pide por adelantado las páginas de los links.
-//   Las privadas igual revisan la sesión por su cuenta y redirigen al login.
-// Siempre corre en /api (control de versión de la app Android) y en /, /login y
-// /register, que mandan al lobby a quien ya entró aunque la página venga de un
-// prefetch.
+// gratis es poca (4 h por mes): el 09/12/2026 se agotó y la web quedó pausada.
+// Por eso acá figura sólo dónde hace falta y en qué caso; lo demás (guías,
+// archivos, direcciones inventadas por bots) se sirve sin pasar por acá.
+//
+// Una pantalla privada nueva va en `privatePaths` (lib/supabase/middleware.ts) y
+// en la primera regla, y además comprueba la sesión ella misma: los prefetch no
+// pasan por acá. Next exige que esta lista esté escrita a mano, sin variables.
 export const config = {
   matcher: [
+    // Pantallas con sesión (sin los archivos, como /lobby/banner-historia.webp).
     {
-      source: '/((?!_next/|_vercel/|_md/|og(?:/|$)|opengraph-image|robots\\.txt|sitemap\\.xml|\\.well-known/|.*\\.\\w+$).*)',
+      source: '/((?!.*\\.\\w+$)(?:admin|lobby|game|profile|ranking|tienda|comunidad|historia|torneos|invitar)(?:/.*)?)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },
       ],
     },
-    '/api/:path*',
-    '/',
-    '/login',
-    '/register',
+    '/android',
+    '/auth/callback',
+    // La app Android llama con Authorization (control de versión). La web usa
+    // cookies y cada servicio valida la sesión por su cuenta.
+    { source: '/api/:path*', has: [{ type: 'header', key: 'authorization' }] },
+    // Portada e ingreso: sólo a quien ya tiene sesión, para mandarlo al lobby.
+    { source: '/', has: [{ type: 'header', key: 'cookie', value: '.*sb-.*auth-token.*' }] },
+    { source: '/login', has: [{ type: 'header', key: 'cookie', value: '.*sb-.*auth-token.*' }] },
+    { source: '/register', has: [{ type: 'header', key: 'cookie', value: '.*sb-.*auth-token.*' }] },
+    // Vuelta de Google que cae en otra página: trae ?code=.
+    {
+      source: '/((?!api/|_next/|_vercel/|_md/|.*\\.\\w+$).*)',
+      has: [{ type: 'query', key: 'code' }],
+    },
+    // Páginas públicas pedidas en markdown, o en un formato que no tenemos (406).
+    {
+      source: '/((?!api/|_next/|_vercel/|_md/|.*\\.\\w+$).*)',
+      has: [{ type: 'header', key: 'accept', value: '.*text/markdown.*' }],
+    },
+    {
+      source: '/((?!api/|_next/|_vercel/|_md/|.*\\.\\w+$).*)',
+      has: [{ type: 'header', key: 'accept', value: '(?!.*(?:text/html|text/\\*|\\*/\\*)).+' }],
+    },
   ],
 }

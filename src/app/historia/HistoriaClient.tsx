@@ -13,7 +13,6 @@ export default function HistoriaClient({ lives, ...props }: Omit<Props, 'onPlay'
     const { data, error } = await createClient().rpc('start_campaign_duel', { p_rival_id: rivalId }).abortSignal(AbortSignal.timeout(8000))
     if (error || !data?.id) throw new Error(error?.message ?? 'No se pudo iniciar la partida.')
     router.push(`/game/${data.id}`)
-    router.refresh()
   }
   async function ranking() {
     const { data, error } = await createClient().rpc('get_campaign_ranking')

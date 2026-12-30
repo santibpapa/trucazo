@@ -18,7 +18,6 @@ export default function CancelTableButton({ tableId }: { tableId: string }) {
       return
     }
     router.push('/lobby')
-    router.refresh()
   }
 
   return (

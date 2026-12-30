@@ -29,7 +29,7 @@ export default function SeoPageLayout({
   return (
     <div className="min-h-screen flex flex-col">
       <header className="flex items-center justify-between gap-4 px-5 sm:px-8 py-4 border-b border-line">
-        <Link href="/" aria-label="Ir al inicio de Trucazo">
+        <Link href="/" prefetch={false} aria-label="Ir al inicio de Trucazo">
           <Logo size="sm" />
         </Link>
         <GuestButton
@@ -44,7 +44,7 @@ export default function SeoPageLayout({
       <main className="flex-1 w-full max-w-2xl mx-auto px-5 sm:px-8 py-10 sm:py-14">
         {breadcrumb ? (
           <nav aria-label="Migas de pan" data-md="skip" className="mb-5 text-sm text-subtle">
-            <Link href="/" className="hover:text-gold transition-colors">
+            <Link href="/" prefetch={false} className="hover:text-gold transition-colors">
               Inicio
             </Link>{' '}
             <span aria-hidden="true">›</span>{' '}
@@ -98,46 +98,47 @@ export default function SeoPageLayout({
 
       <footer className="border-t border-line px-5 sm:px-8 py-6 text-sm text-subtle">
         <nav className="max-w-2xl mx-auto flex flex-wrap gap-x-5 gap-y-2">
-          <Link href="/" className="hover:text-gold transition-colors">
+          <Link href="/" prefetch={false} className="hover:text-gold transition-colors">
             Inicio
           </Link>
           <Link
             href="/como-se-juega-al-truco"
+            prefetch={false}
             className="hover:text-gold transition-colors"
           >
             Cómo se juega al truco
           </Link>
-          <Link href="/truco-en-parejas" className="hover:text-gold transition-colors">
+          <Link href="/truco-en-parejas" prefetch={false} className="hover:text-gold transition-colors">
             Truco en parejas
           </Link>
-          <Link href="/orden-cartas-truco" className="hover:text-gold transition-colors">
+          <Link href="/orden-cartas-truco" prefetch={false} className="hover:text-gold transition-colors">
             Orden de cartas
           </Link>
-          <Link href="/calculadora-envido" className="hover:text-gold transition-colors">
+          <Link href="/calculadora-envido" prefetch={false} className="hover:text-gold transition-colors">
             Calculadora de envido
           </Link>
-          <Link href="/como-ganar-al-truco" className="hover:text-gold transition-colors">
+          <Link href="/como-ganar-al-truco" prefetch={false} className="hover:text-gold transition-colors">
             Cómo ganar al truco
           </Link>
-          <Link href="/glosario-truco" className="hover:text-gold transition-colors">
+          <Link href="/glosario-truco" prefetch={false} className="hover:text-gold transition-colors">
             Glosario
           </Link>
-          <Link href="/manos-de-truco-explicadas" className="hover:text-gold transition-colors">
+          <Link href="/manos-de-truco-explicadas" prefetch={false} className="hover:text-gold transition-colors">
             Manos explicadas
           </Link>
-          <Link href="/acerca-de-trucazo" className="hover:text-gold transition-colors">
+          <Link href="/acerca-de-trucazo" prefetch={false} className="hover:text-gold transition-colors">
             Acerca de
           </Link>
-          <Link href="/contacto" className="hover:text-gold transition-colors">
+          <Link href="/contacto" prefetch={false} className="hover:text-gold transition-colors">
             Contacto
           </Link>
-          <Link href="/privacidad" className="hover:text-gold transition-colors">
+          <Link href="/privacidad" prefetch={false} className="hover:text-gold transition-colors">
             Privacidad
           </Link>
-          <Link href="/eliminar-cuenta" className="hover:text-gold transition-colors">
+          <Link href="/eliminar-cuenta" prefetch={false} className="hover:text-gold transition-colors">
             Eliminar cuenta
           </Link>
-          <Link href="/terminos" className="hover:text-gold transition-colors">
+          <Link href="/terminos" prefetch={false} className="hover:text-gold transition-colors">
             Términos
           </Link>
         </nav>

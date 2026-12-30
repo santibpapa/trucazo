@@ -31,9 +31,12 @@ const nextConfig = {
       { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
       { source: '/offline.html', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
       // Arte público con nombres estables: reutilizarlo sin guardar datos del juego.
+      // Un mes, porque la mesa baja el mazo entero (40 cartas) y con un día cada
+      // jugador lo volvía a pedir a diario. Si cambia un dibujo, cambiarle el
+      // nombre al archivo: con el mismo nombre se sigue viendo el viejo.
       ...['/cartas/:path*', '/mesa/:path*', '/personajes/:path*'].map(source => ({
         source,
-        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=604800' }],
       })),
       { source: '/auth/mobile', headers: [{ key: 'Cache-Control', value: 'private, no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }, { key: 'X-Robots-Tag', value: 'noindex' }] },
       { source: '/recuperar-cuenta', headers: [{ key: 'Cache-Control', value: 'private, no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }, { key: 'X-Robots-Tag', value: 'noindex' }] },

@@ -83,7 +83,6 @@ export default function ResenaScreen({ request = fetch }: { request?: typeof fet
     const gameId = params.get('game')
     if (gameId && /^[0-9a-f-]{36}$/i.test(gameId)) router.push(`/game/${gameId}${thanks ? '?gracias=1' : ''}`)
     else router.push('/lobby')
-    router.refresh()
   }
 
   function onPickFiles(e: React.ChangeEvent<HTMLInputElement>) {
