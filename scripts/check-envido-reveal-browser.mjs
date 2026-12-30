@@ -81,7 +81,8 @@ try{
       await img.waitFor({state:'visible'})
       const rect=await img.boundingBox()
       assert.ok(rect.x>=0&&rect.y>=0&&rect.x+rect.width<=width+1&&rect.y+rect.height<=height+1,'Las cartas se ven completas')
-      assert.equal(await img.evaluate(el=>el.complete&&el.naturalWidth>0),true,'La imagen de la carta está cargada')
+      // Puede seguir bajando cuando ya se ve su lugar: decode() la espera y falla si está rota.
+      assert.equal(await img.evaluate(el=>el.decode().then(()=>el.naturalWidth>0,()=>false)),true,'La imagen de la carta está cargada')
       assert.ok(rect.x+rect.width<=panel.x||panel.x+panel.width<=rect.x||rect.y+rect.height<=panel.y||panel.y+panel.height<=rect.y,'El anuncio no tapa las cartas del tanto')
     }
     assert.equal(await page.getByRole('button',{name:/^(Truco|Ir al mazo|Quiero|No quiero)$/}).count(),0,'La mano cerrada no ofrece jugadas')
